@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Картки м’язів</title>
+<meta name="claude:search" content="Інтерактивні картки для вивчення м’язів людини: на лицьовому боці малюнок, на звороті латинська й російська назва, початок, прикріплення, функція та нерв. Картки можна перевертати, позначати як вивчені, фільтрувати за групами й проходити тест з чотирма варіантами відповіді. Є розділ з оглядовими анатомічними малюнками. Схоже на флеш-картки Anki для анатомії.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141112);--ink:light-dark(#1d1516,#f2ecec);--mute:light-dark(#6d6262,#b3a9a9);--line:light-dark(#ebe1df,#342b2c);--soft:light-dark(#f8f2f1,#1f1a1b);--card:light-dark(#ffffff,#1b1617);--band:light-dark(#9b1f1b,#5c1512);--red:light-dark(#b3261e,#ff8a7e);--ok:light-dark(#1d7a50,#6fd8a4);--okbg:light-dark(#e5f4ec,#16301f);--badbg:light-dark(#fbe6e3,#3b1c1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible,.card:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.in{max-width:880px;margin:0 auto;padding-left:max(16px,4vw);padding-right:max(16px,4vw)}
+.top{background:var(--band);color:#fff;padding:clamp(20px,3.5vw,40px) 0 0}
+.top h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 8px;font-weight:800;letter-spacing:-.01em}
+.top p{margin:0 0 18px;max-width:60ch;color:#f6d9d6;font-size:16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:0;background:transparent;color:#fff;padding:0 18px;min-height:46px;border-radius:12px 12px 0 0;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--red)}
+.tabs button:not([aria-selected=true]):hover{background:rgb(255 255 255/.12)}
+main{padding:18px 0 56px}
+details.grp{border:1px solid var(--line);border-radius:14px;background:var(--soft);margin-bottom:16px}
+details.grp summary{padding:12px 16px;min-height:46px;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center}
+details.grp summary::-webkit-details-marker{display:none}
+details.grp summary::after{content:"Змінити";color:var(--red);font-weight:500;font-size:15px}
+details.grp[open] summary::after{content:"Згорнути"}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px;display:inline-flex;gap:8px;align-items:center}
+.chip small{color:var(--mute);font-size:13px}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.chip[aria-pressed=true] small{color:#ffe1dd}
+.chip.ghost{background:transparent;color:var(--red);border-color:transparent}
+.bar-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--soft)}
+.seg button{border:0;background:transparent;padding:0 14px;min-height:44px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.seg>*{flex:none;white-space:nowrap}
+.seg span{align-self:center;padding:0 4px 0 12px;color:var(--mute);font-size:14px}
+.btn{border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:0 16px;min-height:46px;font-weight:500}
+.btn:hover{border-color:var(--mute)}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+:root[data-theme=dark] .btn.ok,:root[data-theme=dark] .btn.pri{color:#141112}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.ok,:root:not([data-theme=light]) .btn.pri{color:#141112}}
+.link{border:0;background:none;color:var(--red);padding:0 6px;min-height:44px;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.prog{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.prog .bar{flex:1;height:10px;border-radius:99px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.prog p{margin:0;font-size:15px;color:var(--mute);white-space:nowrap}
+.prog b{color:var(--ink);font-size:18px}
+.stage{perspective:1600px}
+.card{position:relative;height:clamp(360px,58vh,600px);cursor:pointer;border-radius:20px}
+.flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,.7,.3,1)}
+.card.on .flip{transform:rotateY(180deg)}
+.noanim .flip{transition:none}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 30px -18px rgb(60 10 10/.45);display:flex;flex-direction:column;overflow:hidden}
+.back{transform:rotateY(180deg)}
+.pic{background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pic img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.front .pic{flex:1;margin:12px 12px 0;border-radius:14px}
+.foot{display:flex;justify-content:space-between;gap:12px;padding:10px 16px 12px;font-size:14px;color:var(--mute)}
+.foot b{color:var(--red);font-weight:600}
+.nameface{flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px clamp(20px,5vw,48px)}
+.nameface h2{font-size:clamp(30px,5vw,44px);line-height:1.08;margin:6px 0 10px}
+.ru{margin:0;color:var(--mute);font-size:17px}
+.kick{margin:0;color:var(--red);font-weight:600;font-size:15px}
+.part{display:inline-block;margin-top:10px;font-size:14px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--mute)}
+.bgrid{flex:1;display:grid;grid-template-columns:minmax(0,1fr);overflow:auto}
+.bgrid .pic{height:170px;margin:12px 12px 0;border-radius:14px;flex:none}
+.info{padding:16px clamp(16px,3vw,26px) 18px}
+.info h2{font-size:clamp(24px,3.6vw,32px);line-height:1.1;margin:0 0 4px}
+dl{margin:14px 0 0;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:8.6em minmax(0,1fr);gap:10px;padding-top:10px;border-top:1px solid var(--line)}
+dt{font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:flex-start;line-height:1.3}
+.lt{flex:none;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+:root[data-theme=dark] .lt{color:#141112}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lt{color:#141112}}
+dd{margin:0;font-size:16px;line-height:1.45}
+dd b{font-weight:600}
+.note{margin:14px 0 0;font-size:14px;padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--mute)}
+@media (min-width:640px){.bgrid{grid-template-columns:38% minmax(0,1fr)}.bgrid .pic{height:auto;margin:12px 0 12px 12px}}
+@media (max-width:639px){.hide-sm{display:none!important}.row{grid-template-columns:minmax(0,1fr);gap:4px}}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;margin-top:14px}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.ans .btn{min-height:52px;font-size:17px}
+.ans[hidden]{display:none}
+.hint{font-size:14px;color:var(--mute);margin:12px 0 0;text-align:center}
+.done{border:1px dashed var(--line);border-radius:20px;padding:40px 24px;text-align:center;background:var(--soft)}
+.done h2{font-size:32px;line-height:1.1;margin:0 0 8px}
+.done p{color:var(--mute);margin:0 0 20px}
+.qtypes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.score{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:12px;color:var(--mute);font-size:15px}
+.score b{font-size:26px;color:var(--ink)}
+.qbox{border:1px solid var(--line);border-radius:20px;background:var(--card);padding:clamp(14px,3vw,24px);box-shadow:0 10px 30px -20px rgb(60 10 10/.45)}
+.qhead{display:grid;gap:14px;margin-bottom:16px}
+.qhead .pic{height:clamp(220px,40vh,380px);border-radius:14px;border:1px solid var(--line)}
+.qhead h3{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:2px 0 4px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:12px 14px;min-height:52px;font-size:16px;line-height:1.4}
+.opt .k{flex:none;width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--mute)}
+.opt small{display:block;color:var(--mute);font-size:14px}
+.opt:not(:disabled):hover{border-color:var(--red)}
+.opt.good{background:var(--okbg);border-color:var(--ok)}
+.opt.bad{background:var(--badbg);border-color:var(--red)}
+.opt:disabled{cursor:default}
+.opts.pics{grid-template-columns:1fr 1fr}
+.opts.pics .opt{flex-direction:column;align-items:stretch;padding:8px}
+.opts.pics .pic{height:clamp(130px,24vh,220px);border-radius:10px}
+.fb{margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--soft)}
+.fb p{margin:0 0 6px;font-weight:600}
+.fb .good{color:var(--ok)}.fb .bad{color:var(--red)}
+.fb dl{margin-top:8px}
+.qnext{display:flex;justify-content:flex-end;margin-top:14px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.gal button{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:8px;text-align:left;display:flex;flex-direction:column;gap:8px}
+.gal .pic{height:220px;border-radius:10px}
+.gal span{padding:0 6px 6px;font-weight:500;line-height:1.35}
+.lead{color:var(--mute);margin:0 0 16px;max-width:65ch}
+.lb{position:fixed;inset:0;background:rgb(10 5 5/.86);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:10;gap:12px}
+.lb[hidden]{display:none}
+.lb .pic{max-width:min(1100px,100%);max-height:calc(100% - 110px);border-radius:12px;padding:8px}
+.lb p{color:#fff;margin:0;text-align:center;max-width:70ch}
+.lb .btn{background:#fff;color:#1d1516;border-color:#fff}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.flip,.prog .bar i{transition:none}}
+@media (max-width:520px){.top p{font-size:15px}.tabs button{padding:0 12px}.ctl .btn{padding:0 12px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <h1>Картки м’язів</h1>
+    <p>82 м’язи з лекції «Мышцы»: малюнок, назва, початок (O), прикріплення (I), функція (F) і нерв (N).</p>
+    <nav class="tabs" role="tablist">
+      <button id="t-cards" role="tab" data-tab="cards" aria-selected="true">Картки</button>
+      <button id="t-quiz" role="tab" data-tab="quiz" aria-selected="false">Тест</button>
+      <button id="t-over" role="tab" data-tab="over" aria-selected="false">Огляд</button>
+    </nav>
+  </div>
+</header>
+<main class="in">
+  <details class="grp" id="grp">
+    <summary><span id="gsum">Групи м’язів</span></summary>
+    <div class="chips" id="chips"></div>
+  </details>
+
+  <section id="v-cards" role="tabpanel" aria-labelledby="t-cards">
+    <div class="bar-row">
+      <div class="seg" role="group" aria-label="Лицьовий бік картки">
+        <span>Лицьовий бік</span>
+        <button id="f-img" data-front="img" aria-pressed="true">Малюнок</button>
+        <button id="f-name" data-front="name" aria-pressed="false">Назва</button>
+      </div>
+      <div>
+        <button class="btn" id="shuf" aria-pressed="true">Перемішано</button>
+        <button class="link" id="reset">Скинути прогрес</button>
+      </div>
+    </div>
+    <div class="prog"><div class="bar"><i id="pbar"></i></div><p id="ptext"></p></div>
+    <div id="cardwrap">
+      <div class="stage">
+        <div class="card" id="card" tabindex="0" role="button" aria-label="Перевернути картку">
+          <div class="flip"><div class="face front" id="front"></div><div class="face back" id="back"></div></div>
+        </div>
+      </div>
+      <div class="ctl">
+        <button class="btn" id="prev" aria-label="Попередня картка">←</button>
+        <button class="btn pri" id="turn">Перевернути</button>
+        <button class="btn" id="next" aria-label="Наступна картка">→</button>
+      </div>
+      <div class="ans" id="ans" hidden>
+        <button class="btn" id="again">Повторити</button>
+        <button class="btn ok" id="know">Знаю</button>
+      </div>
+      <p class="hint">Клавіші: пробіл — перевернути, ← → — гортати, 1 — повторити, 2 — знаю</p>
+    </div>
+    <div class="done" id="done" hidden>
+      <h2>Колоду пройдено</h2>
+      <p id="donetext"></p>
+      <button class="btn pri" id="restart">Пройти ще раз</button>
+    </div>
+  </section>
+
+  <section id="v-quiz" role="tabpanel" aria-labelledby="t-quiz" hidden>
+    <div class="qtypes" id="qtypes" role="group" aria-label="Тип питань"></div>
+    <div class="score"><span><b id="sr">0</b> з <span id="st">0</span> правильно</span><span id="sp"></span><button class="link" id="sreset">Обнулити рахунок</button></div>
+    <div class="qbox" id="qbox"></div>
+    <p class="hint">Клавіші: 1–4 — вибрати відповідь, Enter — далі</p>
+  </section>
+
+  <section id="v-over" role="tabpanel" aria-labelledby="t-over" hidden>
+    <p class="lead">Оглядові малюнки з презентації з підписами. Натисни, щоб збільшити.</p>
+    <div class="gal" id="gal"></div>
+  </section>
+</main>
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Збільшений малюнок">
+  <div class="pic"><img id="lbimg" alt=""></div>
+  <p id="lbcap"></p>
+  <button class="btn" id="lbclose">Закрити</button>
+</div>
+
+<script>
+{
+const G=[
+ ['Шия','Мышцы шеи (cervix)'],
+ ['Лопатка','Мышцы, двигающие лопатку (scapula)'],
+ ['Плечовий суглоб','Мышцы, двигающие плечевой сустав (articulatio humeri)'],
+ ['Плечовий і ліктьовий суглоби','Мышцы, двигающие плечевой и локтевой суставы'],
+ ['Ліктьовий суглоб і передпліччя','Мышцы, двигающие локтевой сустав и предплечье'],
+ ['Зап’ястя і пальці кисті','Мышцы, двигающие лучезапястный сустав и пальцы кисти'],
+ ['Тулуб','Мышцы туловища (musculi trunci)'],
+ ['Кульшовий суглоб','Мышцы, двигающие тазобедренный сустав (articulatio coxae)'],
+ ['Кульшовий і колінний суглоби','Мышцы, двигающие тазобедренный и коленный суставы'],
+ ['Колінний і гомілковостопний суглоби','Мышцы, двигающие коленный и голеностопный суставы'],
+ ['Гомілковостопний суглоб і стопа','Мышцы, двигающие голеностопный сустав и суставы предплюсны']
+];
+const SC='Costis: elevatio (inspiratio) | Cervix: flexio, lateral flexio, contralateral rotatio';
+const ER='Columna vertebralis: extensio, lateral flexio', EN='C1–L5, задняя ветвь спинномозговых нервов';
+const GL='Articulatio coxae: abductio, extensio, internal et external rotatio, stabilization';
+const RT='Articulatio coxae: stabilization, external rotatio';
+const TA='Thoraco-abdominal nerves (Th7–Th11), n. subcostalis (Th12)';
+const HS='Articulatio genus: flexio, при согнутом колене internal rotatio | Articulatio coxae: extensio, adductio';
+const R=[
+[4,0,'M. Sternocleidomastoideus','Грудино-ключично-сосцевидная мышца','','Sternum, clavicula','Processus mastoideus','Cervix: flexio, lateral flexio, contralateral rotatio | Cranium: extensio | Costis: elevatio (inspiratio)','N. accessorius (XI черепно-мозговой нерв), C2–C3'],
+[5,0,'M. Scalenus anterior','Передняя лестничная мышца','','C3–C6 processus transversus','Costa 1',SC,'Cervical nerves (C3–C8)'],
+[6,0,'M. Scalenus medius','Средняя лестничная мышца','','C2–C7 processus transversus','Costa 1',SC,'Cervical nerves (C3–C8)'],
+[7,0,'M. Scalenus posterior','Задняя лестничная мышца','','C4–C6 processus transversus','Costa 2',SC,'Cervical nerves (C3–C8)'],
+[9,1,'M. Trapezius','Трапециевидная мышца','','Os occipitale, ligamentum nuchae, C1–Th12 processus spinosus','Clavicula, acromion, spina scapulae','Scapulae: elevatio (pars superior), retractio/adductio, depressio (pars inferior), stabilization | Cervix: lateral flexio, extensio','C2–C4'],
+[10,1,'M. Serratus anterior','Передняя зубчатая мышца','','Costa I–IX','Facies costalis scapulae, margo medialis scapulae','Scapulae: protractio (abductio), superior rotatio (pars inferior), stabilization | Costis: elevatio (inspiratio)','C5–C7'],
+[11,1,'M. Levator scapulae','Мышца, поднимающая лопатку','','C1–C4 processus transversus','Angulus superior scapulae','Scapulae: elevatio | Cervix: lateral flexio','C3–C5'],
+[12,1,'M. Rhomboideus major','Большая ромбовидная мышца','','Th1–Th4 processus spinosus','Margo medialis scapulae','Scapulae: retractio/adductio, elevatio, inferior rotatio, stabilization','C4–C5'],
+[13,1,'M. Rhomboideus minor','Малая ромбовидная мышца','','C6–C7 processus spinosus','Margo medialis scapulae','Scapulae: retractio/adductio, elevatio, stabilization','C4–C5'],
+[14,1,'M. Pectoralis minor','Малая грудная мышца','','Costa (2) 3–5','Processus coracoideus','Scapulae: anteversio (передний наклон), protractio/abductio, stabilization | Costis: elevatio (inspiratio)','C8'],
+[16,2,'M. Coracobrachialis','Клювовидно-плечевая мышца','','Processus coracoideus scapulae','Margo medialis humeri','Articulatio humeri: flexio, adductio','N. musculocutaneus (мышечно-кожный), C5–C7'],
+[17,2,'M. Deltoideus','Дельтовидная мышца','','Clavicula, acromion, spina scapulae','Tuberositas deltoidea','Articulatio humeri: abductio, flexio (pars anterior), extensio (pars posterior)','N. axillaris (подмышечный), C5–C6'],
+[18,2,'M. Supraspinatus','Надостная мышца','','Fossa supraspinata','Tuberculum majus','Articulatio humeri: stabilization, abductio, external rotatio','N. suprascapularis, C5–C6'],
+[19,2,'M. Infraspinatus','Подостная мышца','','Fossa infraspinata','Tuberculum majus','Articulatio humeri: stabilization, external rotatio','N. suprascapularis, C5–C6'],
+[20,2,'M. Teres minor','Малая круглая мышца','','Margo lateralis scapulae','Tuberculum majus','Articulatio humeri: stabilization, external rotatio','N. axillaris (подмышечный), C5–C6'],
+[21,2,'M. Subscapularis','Подлопаточная мышца','','Fossa subscapularis, facies costalis scapulae','Tuberculum minus','Articulatio humeri: stabilization, internal rotatio','N. subscapularis superior et inferior, C5–C6'],
+[22,2,'M. Teres major','Большая круглая мышца','','Angulus inferior scapulae, margo lateralis scapulae','Crista tuberculi minoris','Articulatio humeri: adductio, extensio, internal rotatio','N. subscapularis inferior, C5–C6'],
+[23,2,'M. Latissimus dorsi','Широчайшая мышца спины','','Th7–L5 processus spinosus, crista iliaca, os sacrum, costa 10–12, fascia thoracolumbalis, (angulus inferior scapulae)','Crista tuberculi minoris','Articulatio humeri: adductio, extensio, internal rotatio','N. thoracodorsalis (грудоспинной), C6–C8'],
+[24,2,'M. Pectoralis major','Большая грудная мышца','','Clavicula, sternum, costa (1) 2–6, abdominal aponeurosis','Crista tuberculi majoris','Articulatio humeri: horizontal adductio, adductio, internal rotatio; pars superior — flexio | Costis: elevatio','C5–Th1'],
+[26,3,'M. Biceps brachii','Двуглавая мышца плеча','','Caput breve: processus coracoideus; caput longum: tuberculum supraglenoidale','Tuberositas radii','Articulatio cubiti: flexio | Antebrachium: supinatio | Articulatio humeri: flexio, adductio','N. musculocutaneus (мышечно-кожный), C5–C7'],
+[27,3,'M. Triceps brachii','Трёхглавая мышца плеча','','Caput longum: tuberculum infraglenoidale; caput laterale: facies superior posterior humeri; caput mediale: facies inferior posterior humeri','Olecranon','Articulatio cubiti: extensio | Articulatio humeri: extensio, adductio','N. radialis и N. axillaris, C5–Th1'],
+[29,4,'M. Brachialis','Плечевая мышца','','Facies anterior humeri','Tuberositas ulnae','Articulatio cubiti: flexio','N. musculocutaneus (мышечно-кожный), C5–C7'],
+[30,4,'M. Brachioradialis','Плечелучевая мышца','','Margo lateralis humeri','Processus styloideus radii','Articulatio cubiti: flexio | Antebrachium: supinatio, pronatio','N. radialis, C5–Th1'],
+[31,4,'M. Anconeus','Локтевая мышца','','Epicondylus lateralis humeri','Olecranon','Articulatio cubiti: stabilization, extensio','N. radialis, C5–Th1'],
+[32,4,'M. Pronator teres','Круглый пронатор','','Epicondylus medialis humeri','Facies lateralis radii','Antebrachium: pronatio | Articulatio cubiti: flexio','N. radialis, C5–Th1','На слайді вказано N. radialis. За анатомічними довідниками цей м’яз іннервує N. medianus (C6–C7).'],
+[33,4,'M. Supinator','Супинатор','','Epicondylus lateralis humeri, crista musculi supinatoris ulnae','Facies lateralis proximalis radii','Antebrachium: supinatio | Articulatio cubiti: flexio','N. radialis, C5–Th1'],
+[34,4,'M. Pronator quadratus','Квадратный пронатор предплечья','','Facies distalis anterior ulnae','Facies distalis anterior radii','Antebrachium: pronatio','N. medianus, C6–Th1'],
+[37,5,'M. Flexor carpi radialis','Лучевой сгибатель запястья','','Epicondylus medialis humeri','Basis ossis metacarpalis II','Articulatio radiocarpea: palmar flexio, radial deviation | Articulatio cubiti: flexio','N. medianus, C6–Th1'],
+[38,5,'M. Flexor carpi ulnaris','Локтевой сгибатель запястья','','Epicondylus medialis humeri','Basis ossis metacarpalis V, os hamatum, os pisiforme','Articulatio radiocarpea: flexio, ulnar deviation | Articulatio cubiti: flexio','N. ulnaris, C8–Th1'],
+[39,5,'M. Palmaris longus','Длинная ладонная мышца','','Epicondylus medialis humeri','Aponeurosis palmaris','Articulatio radiocarpea: flexio | Articulatio cubiti: flexio','N. medianus, C6–Th1'],
+[40,5,'M. Flexor digitorum superficialis','Поверхностный сгибатель пальцев','','Epicondylus medialis humeri, radius','Phalanx media digitorum II–V','Digitorum, articulatio radiocarpea, articulatio cubiti: flexio','N. medianus, C6–Th1'],
+[41,5,'M. Flexor digitorum profundus','Глубокий сгибатель пальцев','','Facies anterior ulnae','Phalanx distalis II–V','Digitorum, articulatio radiocarpea: flexio','N. ulnaris, C8–Th1'],
+[42,5,'M. Extensor carpi radialis brevis','Короткий лучевой разгибатель запястья','','Epicondylus lateralis humeri','Basis ossis metacarpalis III','Articulatio radiocarpea: extensio, radial deviation','N. radialis, C5–Th1'],
+[43,5,'M. Extensor carpi ulnaris','Локтевой разгибатель запястья','','Epicondylus lateralis humeri','Basis ossis metacarpalis V','Articulatio radiocarpea: extensio, ulnar deviation','N. radialis, C7–C8'],
+[44,5,'M. Extensor carpi radialis longus','Длинный лучевой разгибатель запястья','','Crista supracondylaris lateralis humeri','Basis ossis metacarpalis II','Articulatio radiocarpea: extensio, radial deviation | Articulatio cubiti: flexio','N. radialis, C5–Th1'],
+[45,5,'M. Extensor digiti minimi','Разгибатель мизинца','','Epicondylus lateralis humeri','Phalanx proximalis digiti minimi','Digiti minimi: extensio','C7–C8'],
+[46,5,'M. Extensor digitorum','Мышца-разгибатель пальцев','','Epicondylus lateralis humeri','Phalanx distalis II–V','Digiti II–V: extensio | Articulatio radiocarpea: extensio','N. interosseus posterior, C7–C8'],
+[47,5,'M. Extensor indicis','Разгибатель указательного пальца','','Facies posterior ulnae','Phalanx distalis indicis','Digitus II: extensio | Articulatio radiocarpea: extensio','N. interosseus posterior, C7–C8'],
+[53,6,'M. Rectus abdominis','Прямая мышца живота','','Os pubis','Costa 5–7, processus xiphoideus','Columna vertebralis: flexio, lateral flexio | Costis: depressio (exspiratio)',TA],
+[54,6,'M. Obliquus externus abdominis','Наружная косая мышца живота','','Costa V–XII','Linea alba, inguinal ligament, crista iliaca','Columna vertebralis: contralateral rotatio, flexio | Costis: depressio (exspiratio)',TA],
+[55,6,'M. Obliquus internus abdominis','Внутренняя косая мышца живота','','Crista iliaca, fascia thoracolumbalis, inguinal ligament','Costa 8–12, linea alba','Columna vertebralis: ipsilateral rotatio, flexio | Costis: depressio (exspiratio)',TA+', n. iliohypogastricus (L1), n. ilioinguinalis (L1)'],
+[56,6,'M. Transversus abdominis','Поперечная мышца живота','','Costa 7–12, fascia thoracolumbalis, crista iliaca, inguinal ligament','Linea alba, pecten ossis pubis','Columna vertebralis: stabilization, ipsilateral rotatio | Exspiratio',TA+', n. iliohypogastricus (L1), n. ilioinguinalis (L1)'],
+[58,6,'M. Iliocostalis','Подвздошно-реберная мышца','M. Erector spinae','Sacrum, crista iliaca','Costa 1–12',ER,EN],
+[59,6,'M. Longissimus','Длиннейшая мышца спины','M. Erector spinae','Sacrum, crista iliaca, processus transversi L1–C4','Processus transversi Th12–C2, costa 12–3, processus mastoideus',ER,EN],
+[60,6,'M. Spinalis','Остистая мышца','M. Erector spinae','L3–Th10, Th2–C7 processus spinosus','Th7–Th2, C4–C2 processus spinosus',ER,EN],
+[61,6,'M. Quadratus lumborum','Квадратная мышца поясницы','','Crista iliaca, ligamentum iliolumbale','Costa XII, processus transversi L1–L4','Columna vertebralis: lateral flexio, extensio, stabilization | Pelvis: elevatio, stabilization','Th12–L4'],
+[65,7,'M. Iliacus','Подвздошная мышца','M. Iliopsoas','SIAI (spina iliaca anterior inferior), fossa iliaca','Trochanter minor','Articulatio coxae: flexio, external rotatio','L1–L3'],
+[66,7,'M. Psoas major','Большая поясничная мышца','M. Iliopsoas','Th12–L4 corpus vertebrae, L1–L5 processus transversus','Trochanter minor','Articulatio coxae: flexio, external rotatio','L1–L3'],
+[67,7,'M. Gluteus maximus','Большая ягодичная мышца','','Crista iliaca, SIPS (spina iliaca posterior superior), os coccygis et os sacrum (margo lateralis), lig. sacrotuberale, fascia thoracolumbalis','Tuberositas glutea, tractus iliotibialis','Articulatio coxae: extensio, external rotatio, abductio, adductio','L5–S2'],
+[68,7,'M. Gluteus medius','Средняя ягодичная мышца','','Facies glutea ossis ilii','Trochanter major',GL,'L4–S1'],
+[69,7,'M. Gluteus minimus','Малая ягодичная мышца','','Facies glutea ossis ilii','Trochanter major',GL,'L4–S1'],
+[71,7,'M. Piriformis','Грушевидная мышца','','Facies anterior ossis sacri','Trochanter major','Articulatio coxae: stabilization, external rotatio, abductio','L5–S2'],
+[72,7,'M. Obturator externus','Наружная запирательная мышца','','Membrana obturatoria','Fossa trochanterica',RT,'L3–L4'],
+[73,7,'M. Obturator internus','Внутренняя запирательная мышца','','Membrana obturatoria','Fossa trochanterica',RT,'L5–S2'],
+[74,7,'M. Gemellus superior','Верхняя близнецовая мышца','','Spina ischiadica','Fossa trochanterica',RT,'L5–S1'],
+[75,7,'M. Gemellus inferior','Нижняя близнецовая мышца','','Tuber ischiadicum','Fossa trochanterica',RT,'L5–S1'],
+[76,7,'M. Quadratus femoris','Квадратная мышца бедра','','Tuber ischiadicum','Crista intertrochanterica',RT,'L4–S1'],
+[77,7,'M. Pectineus','Гребенчатая мышца','','Pecten ossis pubis','Linea pectinea','Articulatio coxae: adductio, flexio','N. femoralis, N. obturatorius, L2–L4'],
+[78,7,'M. Adductor brevis','Короткая приводящая мышца','','Os pubis','Linea aspera','Articulatio coxae: adductio, flexio','N. obturatorius, L2–L4'],
+[79,7,'M. Adductor longus','Длинная приводящая мышца','','Os pubis','Linea aspera','Articulatio coxae: adductio','N. obturatorius, L2–L4'],
+[80,7,'M. Adductor magnus','Большая приводящая мышца','','Tuber ischiadicum, os pubis','Linea aspera, epicondylus medialis femoris','Articulatio coxae: adductio, extensio','N. obturatorius, L2–L4'],
+[82,8,'M. Gracilis','Нежная мышца','','Os pubis','Pes anserinus','Articulatio coxae: adductio | Articulatio genus: flexio','N. obturatorius, L2–L4'],
+[84,8,'M. Rectus femoris','Прямая мышца бедра','M. Quadriceps femoris','SIAI (spina iliaca anterior inferior), acetabulum (margo superior)','Tuberositas tibiae','Articulatio genus: extensio | Articulatio coxae: flexio','N. femoralis, L2–L4'],
+[85,8,'M. Vastus medialis','Медиальная широкая мышца бедра','M. Quadriceps femoris','Linea intertrochanterica, linea aspera','Tuberositas tibiae','Articulatio genus: extensio','N. femoralis, L2–L4'],
+[86,8,'M. Vastus lateralis','Латеральная широкая мышца бедра','M. Quadriceps femoris','Linea intertrochanterica','Tuberositas tibiae','Articulatio genus: extensio','N. femoralis, L2–L4'],
+[87,8,'M. Vastus intermedius','Промежуточная широкая мышца бедра','M. Quadriceps femoris','Facies anterior corporis femoris','Tuberositas tibiae','Articulatio genus: extensio','N. femoralis, L2–L4'],
+[88,8,'M. Biceps femoris','Двуглавая мышца бедра','','Caput longum: tuber ischiadicum; caput breve: linea aspera','Caput fibulae','Articulatio genus: flexio, при согнутом колене external rotatio | Articulatio coxae: extensio','Caput longum: N. tibialis; caput breve: N. peroneus communis (L4–S2)'],
+[89,8,'M. Semitendinosus','Полусухожильная мышца','','Tuber ischiadicum','Pes anserinus',HS,'N. ischiadicus, L5–S2'],
+[90,8,'M. Semimembranosus','Полуперепончатая мышца','','Tuber ischiadicum','Condylus medialis tibiae',HS,'N. ischiadicus, L5–S2'],
+[91,8,'M. Sartorius','Портняжная мышца','','SIAS (spina iliaca anterior superior)','Pes anserinus','Articulatio coxae: flexio, abductio, external rotatio, stabilization | Articulatio genus: flexio','L4–S1','На слайді вказано L4–S1. За анатомічними довідниками цей м’яз іннервує N. femoralis (L2–L3).'],
+[92,8,'M. Tensor fasciae latae','Напрягатель широкой фасции бедра','','SIAS (spina iliaca anterior superior)','Tractus iliotibialis, condylus lateralis tibiae','Articulatio coxae: internal rotatio, flexio, abductio, stabilization | Articulatio genus: stabilization','L4–S1'],
+[94,9,'M. Gastrocnemius','Икроножная мышца','M. Triceps surae','Condylus lateralis et medialis femoris','Tuber calcanei','Articulatio talocruralis: plantar flexio | Articulatio genus: flexio','S1–S2'],
+[95,9,'M. Soleus','Камбаловидная мышца','M. Triceps surae','Caput fibulae, tibia (linea musculi solei)','Tuber calcanei','Articulatio talocruralis: plantar flexio','S1–S2'],
+[97,10,'M. Tibialis anterior','Передняя большеберцовая мышца','','Condylus lateralis tibiae, membrana interossea, fascia cruris','Os cuneiforme mediale, basis ossis metatarsalis I','Articulatio talocruralis: dorsal flexio | Articulationes intertarseae: inversio','N. fibularis (peroneus) profundus, L5'],
+[98,10,'M. Tibialis posterior','Задняя большеберцовая мышца','','Tibia, fibula, membrana interossea','Os naviculare, os cuneiforme mediale, ossa metatarsalia II–IV','Articulatio talocruralis: plantar flexio | Articulationes intertarseae: inversio','L4–L5'],
+[99,10,'M. Peroneus longus','Длинная малоберцовая мышца','','Caput fibulae, fibula, fascia cruris','Os cuneiforme mediale, basis ossis metatarsalis I','Articulatio talocruralis: plantar flexio | Articulationes intertarseae: eversio','N. fibularis superficialis, L5'],
+[100,10,'M. Peroneus brevis','Короткая малоберцовая мышца','','Facies lateralis fibulae','Tuberositas ossis metatarsalis V','Articulatio talocruralis: plantar flexio | Articulationes intertarseae: eversio','N. fibularis superficialis, L5'],
+[101,10,'M. Peroneus tertius','Третья малоберцовая мышца','','Facies anterior fibulae','Basis ossis metatarsalis V','Articulatio talocruralis: dorsal flexio | Articulationes intertarseae: eversio','N. fibularis (peroneus) profundus, L5'],
+[102,10,'M. Extensor digitorum longus','Длинный разгибатель пальцев','','Condylus lateralis tibiae, fibula, membrana interossea, fascia cruris','Phalanx distalis II–V','Digitorum: extensio | Articulatio talocruralis: dorsal flexio | Articulationes intertarseae: eversio','L4–S2'],
+[103,10,'M. Extensor hallucis longus','Длинный разгибатель большого пальца','','Facies anterior fibulae','Phalanx distalis I (hallucis)','Hallucis: extensio | Articulatio talocruralis: dorsal flexio | Articulationes intertarseae: inversio','N. fibularis (peroneus) profundus, L5'],
+[104,10,'M. Flexor digitorum longus','Длинный сгибатель пальцев','','Facies posterior tibiae','Phalanx distalis II–V','Digitorum: flexio | Articulatio talocruralis: plantar flexio | Articulationes intertarseae: inversio','N. tibialis, L5–S2'],
+[105,10,'M. Flexor hallucis longus','Длинный сгибатель большого пальца','','Facies posterior fibulae','Phalanx distalis hallucis','Hallucis: flexio | Articulatio talocruralis: plantar flexio | Articulationes intertarseae: inversio','N. tibialis, L5–S2']
+];
+const OV=[
+ ['o035','Супінація і пронація передпліччя'],
+ ['o048','Передпліччя спереду: поверхневий, середній і глибокий шари'],
+ ['o049','Задня поверхня передпліччя: розгиначі'],
+ ['o050','Поверхневі м’язи передпліччя спереду і ззаду'],
+ ['o051','Передня поверхня передпліччя, глибокий шар'],
+ ['o057','M. Erector spinae: iliocostalis, longissimus, spinalis'],
+ ['o063','М’язи передньої поверхні стегна'],
+ ['o064','M. Iliopsoas і привідні м’язи стегна'],
+ ['o070','Короткі зовнішні ротатори стегна']
+];
+const QT=[['img','Малюнок → назва'],['pic','Назва → малюнок'],['o','Початок (O)'],['i','Прикріплення (I)'],['f','Функція (F)'],['n','Нерв (N)'],['mix','Змішано']];
+const M=R.map(r=>({id:r[0],g:r[1],la:r[2],ru:r[3],part:r[4],o:r[5],i:r[6],ft:r[7].split(' | ').join('; '),f:r[7].split(' | ').map(s=>{const k=s.indexOf(':');return k<0?['',s]:[s.slice(0,k),s.slice(k+1).trim()]}),n:r[8],note:r[9]||''}));
+const byId=new Map(M.map(m=>[m.id,m]));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const src=id=>'img/'+(typeof id==='string'?id:'m'+String(id).padStart(3,'0'))+'.jpg';
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const KEY='lihased-cards-v1';
+let S=null,Q=null;
+
+const snap=()=>({known:[...S.known],groups:[...S.groups],front:S.front,shuf:S.shuf,tab:S.tab,qt:S.qt,deck:S.deck,pos:S.pos,score:S.score});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(snap()))}catch(e){}};
+const loadLS=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}};
+const inG=m=>S.groups.has(m.g);
+
+const rows=(m,cls)=>'<dl>'+[['O','Початок',esc(m.o)],['I','Прикріплення',esc(m.i)],['F','Функція',m.f.map(([k,v])=>k?'<b>'+esc(k)+':</b> '+esc(v):esc(v)).join('<br>')],['N','Нерв',esc(m.n)]].map(([l,t,v])=>'<div class="row"><dt><span class="lt">'+l+'</span>'+t+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>'+(m.note?'<p class="note">'+esc(m.note)+'</p>':'');
+const head=m=>'<h2>'+esc(m.la)+'</h2><p class="ru">'+esc(m.ru)+'</p>'+(m.part?'<span class="part">входить до '+esc(m.part)+'</span>':'');
+const pic=(id,alt,cls)=>'<div class="pic '+(cls||'')+'"><img src="'+src(id)+'" alt="'+esc(alt)+'"></div>';
+
+function buildDeck(){
+  const ids=M.filter(m=>inG(m)&&!S.known.has(m.id)).map(m=>m.id);
+  S.deck=S.shuf?shuffle(ids):ids;S.pos=0;S.on=false;
+}
+
+function renderGroups(){
+  const n=M.filter(inG).length, all=S.groups.size===G.length;
+  $('gsum').textContent='Групи: '+(all?'усі':S.groups.size+' з '+G.length)+' · '+n+' '+(n%10===1&&n%100!==11?'м’яз':(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?'м’язи':'м’язів');
+  $('chips').innerHTML=G.map((g,i)=>'<button class="chip" data-g="'+i+'" aria-pressed="'+S.groups.has(i)+'">'+esc(g[0])+' <small>'+M.filter(m=>m.g===i).length+'</small></button>').join('')+
+    '<button class="chip ghost" data-g="all">Вибрати всі</button><button class="chip ghost" data-g="none">Зняти всі</button>';
+}
+
+function renderProg(){
+  const tot=M.filter(inG).length, k=M.filter(m=>inG(m)&&S.known.has(m.id)).length;
+  $('pbar').style.width=(tot?k/tot*100:0)+'%';
+  $('ptext').innerHTML='<b>'+k+'</b> з '+tot+' вивчено · у колоді '+S.deck.length;
+}
+
+function renderCard(anim){
+  renderProg();
+  const empty=!S.deck.length;
+  $('cardwrap').hidden=empty;$('done').hidden=!empty;
+  if(empty){
+    const tot=M.filter(inG).length;
+    $('donetext').textContent=tot?'Усі '+tot+' карток з вибраних груп позначено як вивчені.':'Не вибрано жодної групи. Відкрий «Групи» вгорі й вибери хоча б одну.';
+    $('restart').hidden=!tot;return;
+  }
+  if(S.pos>=S.deck.length)S.pos=0;
+  const m=byId.get(S.deck[S.pos]), card=$('card');
+  if(!anim){card.classList.add('noanim')}
+  card.classList.toggle('on',!!S.on);
+  const foot='<div class="foot"><b>'+esc(G[m.g][0])+'</b><span>'+(S.pos+1)+' / '+S.deck.length+'</span></div>';
+  $('front').innerHTML=S.front==='img'
+    ? pic(m.id,'Малюнок м’яза')+foot
+    : '<div class="nameface"><p class="kick">Згадай O, I, F, N</p>'+head(m)+'</div>'+foot;
+  $('back').innerHTML='<div class="bgrid">'+pic(m.id,m.la,S.front==='img'?'hide-sm':'')+'<div class="info">'+head(m)+rows(m)+'</div></div>';
+  $('ans').hidden=!S.on;
+  $('turn').textContent=S.on?'Сховати відповідь':'Перевернути';
+  if(!anim){void card.offsetWidth;card.classList.remove('noanim')}
+  const nx=S.deck[(S.pos+1)%S.deck.length];if(nx){const im=new Image();im.src=src(nx)}
+  save();
+}
+
+function flip(){if(!S.deck.length)return;S.on=!S.on;$('card').classList.toggle('on',S.on);$('ans').hidden=!S.on;$('turn').textContent=S.on?'Сховати відповідь':'Перевернути';if(S.on)$('back').querySelector('.bgrid').scrollTop=0}
+function go(d){if(!S.deck.length)return;S.pos=(S.pos+d+S.deck.length)%S.deck.length;S.on=false;renderCard(false)}
+function know(){if(!S.deck.length)return;S.known.add(S.deck[S.pos]);S.deck.splice(S.pos,1);S.on=false;renderCard(false)}
+function again(){
+  if(!S.deck.length)return;
+  const [id]=S.deck.splice(S.pos,1);
+  const at=Math.min(S.pos+4,S.deck.length);S.deck.splice(at,0,id);
+  if(S.deck.length===1)S.pos=0;
+  S.on=false;renderCard(false);
+}
+
+let resetT=0;
+function reset(){
+  const b=$('reset');
+  if(!resetT){b.textContent='Точно скинути?';resetT=setTimeout(()=>{resetT=0;b.textContent='Скинути прогрес'},3000);return}
+  clearTimeout(resetT);resetT=0;b.textContent='Скинути прогрес';
+  M.filter(inG).forEach(m=>S.known.delete(m.id));buildDeck();renderCard(false);
+}
+
+/* quiz */
+const val=(m,t)=>t==='o'?m.o:t==='i'?m.i:t==='f'?m.ft:t==='n'?m.n:m.la;
+function newQ(){
+  const pool=M.filter(inG);
+  if(!pool.length){Q=null;renderQ();return}
+  let m=pool[rnd(pool.length)];
+  if(Q&&pool.length>1)while(m.id===Q.id)m=pool[rnd(pool.length)];
+  const t=S.qt==='mix'?['img','pic','o','i','f','n'][rnd(6)]:S.qt;
+  const ans=val(m,t), seen=new Set([ans]), opts=[m];
+  const cand=[...shuffle(M.filter(x=>x.g===m.g&&x!==m)),...shuffle(pool.filter(x=>x.g!==m.g)),...shuffle(M.filter(x=>!inG(x)))];
+  for(const x of cand){if(opts.length>=4)break;const v=val(x,t);if(seen.has(v))continue;seen.add(v);opts.push(x)}
+  Q={id:m.id,t,opts:shuffle(opts).map(x=>x.id),pick:null};
+  renderQ();
+}
+function renderQ(){
+  $('sr').textContent=S.score.r;$('st').textContent=S.score.t;
+  $('sp').textContent=S.score.t?Math.round(S.score.r/S.score.t*100)+'%':'';
+  const box=$('qbox');
+  if(!Q){box.innerHTML='<p>Не вибрано жодної групи. Відкрий «Групи» вгорі й вибери хоча б одну.</p>';return}
+  const m=byId.get(Q.id), t=Q.t, done=Q.pick!==null;
+  const ask={img:'Що це за м’яз?',pic:'Знайди цей м’яз на малюнку',o:'Де початок (O) цього м’яза?',i:'Де прикріплення (I) цього м’яза?',f:'Яка функція (F) цього м’яза?',n:'Який нерв (N) іннервує цей м’яз?'}[t];
+  let h='<div class="qhead">'+(t==='img'?pic(m.id,'Малюнок м’яза')+'<p class="kick">'+ask+'</p>':'<div><p class="kick">'+ask+'</p><h3>'+esc(m.la)+'</h3><p class="ru">'+esc(m.ru)+'</p></div>')+'</div>';
+  h+='<div class="opts'+(t==='pic'?' pics':'')+'">'+Q.opts.map((id,k)=>{
+    const x=byId.get(id);let c='';
+    if(done){if(id===Q.id)c=' good';else if(id===Q.pick)c=' bad'}
+    const body=t==='pic'?pic(id,'Варіант '+(k+1)):t==='img'?'<span>'+esc(x.la)+'<small>'+esc(x.ru)+'</small></span>':'<span>'+esc(val(x,t))+'</span>';
+    return '<button class="opt'+c+'" data-o="'+id+'"'+(done?' disabled':'')+'>'+(t==='pic'?'':'<span class="k">'+(k+1)+'</span>')+body+'</button>';
+  }).join('')+'</div>';
+  if(done){
+    const ok=Q.pick===Q.id;
+    h+='<div class="fb"><p class="'+(ok?'good':'bad')+'">'+(ok?'Правильно':'Ні, правильна відповідь виділена зеленим')+'</p><strong>'+esc(m.la)+'</strong> · '+esc(m.ru)+rows(m)+'</div>';
+    h+='<div class="qnext"><button class="btn pri" id="qn">Далі</button></div>';
+  }
+  box.innerHTML=h;
+  if(done)$('qn').focus();
+}
+function pick(id){
+  if(!Q||Q.pick!==null)return;
+  Q.pick=id;S.score.t++;if(id===Q.id)S.score.r++;
+  renderQ();save();
+}
+function renderQT(){$('qtypes').innerHTML=QT.map(([k,l])=>'<button class="chip" data-q="'+k+'" aria-pressed="'+(S.qt===k)+'">'+l+'</button>').join('')}
+
+/* overview */
+function renderOv(){$('gal').innerHTML=OV.map(([id,c])=>'<button data-ov="'+id+'">'+pic(id,c)+'<span>'+esc(c)+'</span></button>').join('')}
+let lastFocus=null;
+function openLb(id){const o=OV.find(x=>x[0]===id);if(!o)return;lastFocus=document.activeElement;$('lbimg').src=src(id);$('lbimg').alt=o[1];$('lbcap').textContent=o[1];$('lb').hidden=false;$('lbclose').focus()}
+function closeLb(){$('lb').hidden=true;if(lastFocus)lastFocus.focus()}
+
+function setTab(t){
+  S.tab=t;
+  for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);
+  $('v-cards').hidden=t!=='cards';$('v-quiz').hidden=t!=='quiz';$('v-over').hidden=t!=='over';
+  $('grp').hidden=t==='over';
+  if(t==='quiz'&&!Q)newQ();
+  save();
+}
+function setFront(f){S.front=f;$('f-img').setAttribute('aria-pressed',f==='img');$('f-name').setAttribute('aria-pressed',f==='name');S.on=false;renderCard(false)}
+function setShuf(v){S.shuf=v;const b=$('shuf');b.setAttribute('aria-pressed',v);b.textContent=v?'Перемішано':'За порядком лекції';buildDeck();renderCard(false)}
+
+function groupsChanged(){renderGroups();buildDeck();renderCard(false);Q=null;if(S.tab==='quiz')newQ();save()}
+
+function bind(){
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('button,[data-tab]');
+    if(e.target.closest('#card')){flip();return}
+    if(!b)return;
+    if(b.dataset.tab)return setTab(b.dataset.tab);
+    if(b.dataset.front){setFront(b.dataset.front);$('card').focus({preventScroll:true});return}
+    if(b.dataset.g!==undefined){
+      const g=b.dataset.g;
+      if(g==='all')S.groups=new Set(G.map((_,i)=>i));
+      else if(g==='none')S.groups=new Set();
+      else{const i=+g;S.groups.has(i)?S.groups.delete(i):S.groups.add(i)}
+      return groupsChanged();
+    }
+    if(b.dataset.q){S.qt=b.dataset.q;renderQT();Q=null;newQ();save();return}
+    if(b.dataset.o){pick(+b.dataset.o);return}
+    if(b.dataset.ov){openLb(b.dataset.ov);return}
+    const id=b.id;
+    if(id==='turn')flip();else if(id==='prev')go(-1);else if(id==='next')go(1);
+    else if(id==='know')know();else if(id==='again')again();
+    else if(id==='shuf')setShuf(!S.shuf);else if(id==='reset')reset();
+    else if(id==='restart'){M.filter(inG).forEach(m=>S.known.delete(m.id));buildDeck();renderCard(false)}
+    else if(id==='qn')newQ();
+    else if(id==='sreset'){S.score={r:0,t:0};renderQ();save()}
+    else if(id==='lbclose')closeLb();
+  });
+  $('lb').addEventListener('click',e=>{if(e.target===$('lb'))closeLb()});
+  document.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    if(!$('lb').hidden){if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();closeLb()}return}
+    const onBtn=e.target.closest&&e.target.closest('button,summary');
+    if(S.tab==='cards'){
+      if((e.key===' '||e.key==='Enter')&&!onBtn){e.preventDefault();flip()}
+      else if(e.key==='ArrowRight'){e.preventDefault();go(1)}
+      else if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}
+      else if(e.key==='1'&&S.on)again();
+      else if(e.key==='2'&&S.on)know();
+    }else if(S.tab==='quiz'&&Q){
+      if(/^[1-4]$/.test(e.key)&&Q.pick===null){const id=Q.opts[+e.key-1];if(id)pick(id)}
+      else if((e.key==='Enter'||e.key==='ArrowRight')&&Q.pick!==null&&!onBtn){e.preventDefault();newQ()}
+    }
+  });
+}
+
+function start(d){
+  d=d&&Array.isArray(d.known)?d:loadLS();
+  const ok=x=>byId.has(x);
+  S={known:new Set((d.known||[]).filter(ok)),groups:new Set(Array.isArray(d.groups)?d.groups.filter(i=>G[i]):G.map((_,i)=>i)),
+     front:d.front==='name'?'name':'img',shuf:d.shuf!==false,tab:['cards','quiz','over'].includes(d.tab)?d.tab:'cards',
+     qt:QT.some(q=>q[0]===d.qt)?d.qt:'img',score:d.score&&d.score.t>=0?{r:+d.score.r||0,t:+d.score.t||0}:{r:0,t:0},deck:[],pos:0,on:false};
+  const dk=Array.isArray(d.deck)?d.deck.filter(x=>ok(x)&&!S.known.has(x)&&S.groups.has(byId.get(x).g)):[];
+  const need=M.filter(m=>inG(m)&&!S.known.has(m.id)).length;
+  if(dk.length===need&&need){S.deck=dk;S.pos=Math.min(+d.pos||0,dk.length-1)}else buildDeck();
+  $('f-img').setAttribute('aria-pressed',S.front==='img');$('f-name').setAttribute('aria-pressed',S.front==='name');
+  $('shuf').setAttribute('aria-pressed',S.shuf);$('shuf').textContent=S.shuf?'Перемішано':'За порядком лекції';
+  renderGroups();renderQT();renderOv();renderCard(false);setTab(S.tab);bind();
+  const H=window.claude&&window.claude.hot;if(H&&H.snapshot)H.snapshot(()=>snap());
+}
+const H=window.claude&&window.claude.hot;
+if(H&&H.ready)H.ready(start);else start(H&&H.data||null);
+}
+</script>
+</body>
+</html>
