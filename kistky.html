@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Картки кісток</title>
+<meta name="claude:search" content="Інтерактивні картки для вивчення кісток людини за схемами з номерами: на лицьовому боці схема і питання «що під номером», на звороті латинська й російська назва та весь список схеми. Можна позначати вивчені картки, фільтрувати за ділянками тіла, проходити тест і переглядати сторінки анатомічного атласу. Схоже на флеш-картки Anki для остеології.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <nav class="sw" aria-label="Розділи"><a href="./">М’язи</a><a href="kistky.html" aria-current="page">Кістки</a></nav>
+    <h1>Картки кісток</h1>
+    <p>24 схеми з лекції «Кости»: знайди номер на схемі й назви його латиною та російською.</p>
+    <nav class="tabs" role="tablist">
+      <button id="t-cards" role="tab" data-tab="cards" aria-selected="true">Картки</button>
+      <button id="t-quiz" role="tab" data-tab="quiz" aria-selected="false">Тест</button>
+      <button id="t-over" role="tab" data-tab="over" aria-selected="false">Атлас</button>
+    </nav>
+  </div>
+</header>
+<main class="in">
+  <details class="grp" id="grp">
+    <summary><span id="gsum">Ділянки</span></summary>
+    <div class="chips" id="chips"></div>
+  </details>
+
+  <section id="v-cards" role="tabpanel" aria-labelledby="t-cards">
+    <div class="bar-row">
+      <div class="seg" role="group" aria-label="Лицьовий бік картки">
+        <span>Питання</span>
+        <button id="f-num" data-front="num" aria-pressed="true">Номер → назва</button>
+        <button id="f-name" data-front="name" aria-pressed="false">Назва → номер</button>
+      </div>
+      <div>
+        <button class="btn" id="shuf" aria-pressed="true">Перемішано</button>
+        <button class="link" id="reset">Скинути прогрес</button>
+      </div>
+    </div>
+    <div class="prog"><div class="bar"><i id="pbar"></i></div><p id="ptext"></p></div>
+    <div id="cardwrap">
+      <div class="stage">
+        <div class="card tall" id="card" tabindex="0" role="button" aria-label="Перевернути картку">
+          <div class="flip"><div class="face front" id="front"></div><div class="face back" id="back"></div></div>
+        </div>
+      </div>
+      <div class="ctl">
+        <button class="btn" id="prev" aria-label="Попередня картка">←</button>
+        <button class="btn pri" id="turn">Перевернути</button>
+        <button class="btn" id="next" aria-label="Наступна картка">→</button>
+      </div>
+      <div class="ans" id="ans" hidden>
+        <button class="btn" id="again">Повторити</button>
+        <button class="btn ok" id="know">Знаю</button>
+      </div>
+      <p class="hint">Клавіші: пробіл — перевернути, ← → — гортати, 1 — повторити, 2 — знаю</p>
+    </div>
+    <div class="done" id="done" hidden>
+      <h2>Колоду пройдено</h2>
+      <p id="donetext"></p>
+      <button class="btn pri" id="restart">Пройти ще раз</button>
+    </div>
+  </section>
+
+  <section id="v-quiz" role="tabpanel" aria-labelledby="t-quiz" hidden>
+    <div class="qtypes" id="qtypes" role="group" aria-label="Тип питань"></div>
+    <div class="score"><span><b id="sr">0</b> з <span id="st">0</span> правильно</span><span id="sp"></span><button class="link" id="sreset">Обнулити рахунок</button></div>
+    <div class="qbox b" id="qbox"></div>
+    <p class="hint">Клавіші: 1–4 — вибрати відповідь, Enter — далі</p>
+  </section>
+
+  <section id="v-over" role="tabpanel" aria-labelledby="t-over" hidden>
+    <p class="lead">Малюнки з презентації та сторінки атласу Синельникова з латинськими підписами. Натисни, щоб збільшити.</p>
+    <h2 class="gal-h">Зі слайдів</h2>
+    <div class="gal" id="gal1"></div>
+    <h2 class="gal-h">Атлас Синельникова</h2>
+    <div class="gal" id="gal2"></div>
+  </section>
+</main>
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Збільшений малюнок">
+  <div class="pic"><img id="lbimg" alt=""></div>
+  <p id="lbcap"></p>
+  <button class="btn" id="lbclose">Закрити</button>
+</div>
+
+<script>
+{
+const G=['Хребет і грудна клітка','Таз','Стегнова кістка','Гомілка','Стопа','Лопатка і ключиця','Плечова кістка','Передпліччя','Кисть','Череп'];
+const SIPS=['Spina iliaca posterior superior','Задняя верхняя подвздошная ость'],SIPI=['Spina iliaca posterior inferior','Задняя нижняя подвздошная ость'];
+const D=[
+[2,0,'Columna vertebralis','Позвоночный столб',[
+ ['Vertebrae cervicales, C1–C7','Шейные позвонки'],['Vertebrae thoracicae, Th1–Th12','Грудные позвонки'],['Vertebrae lumbales, L1–L5','Поясничные позвонки'],
+ ['Vertebrae sacrales, S1–S5','Крестцовые позвонки'],['Vertebrae coccygeae, Co1–Co5','Копчиковые позвонки'],['Processus spinosus','Остистый отросток'],
+ ['Vertebra','Позвонок'],['Discus intervertebralis','Межпозвоночный диск'],['Os sacrum','Крестец'],['Os coccygis','Копчик']]],
+[5,0,'Pectus ossa','Кости грудной клетки',[
+ ['Costa I','Первое ребро'],['Th1 — vertebra thoracica','Первый грудной позвонок'],['Manubrium sterni','Рукоятка грудины'],
+ ['Corpus sterni','Тело грудины'],['Processus xiphoideus','Мечевидный отросток'],['Processus transversus','Поперечный отросток']]],
+[8,1,'Os coxae — lateralis','Тазовая кость, вид сбоку',[
+ ['Os ischii','Седалищная кость'],['Os ilium','Подвздошная кость'],['Os pubis','Лобковая кость']]],
+[9,1,'Pelvis — anterior','Таз, вид спереди',[
+ ['Os ilium','Подвздошная кость'],['Os sacrum','Крестец'],['Os coccygis','Копчик'],['Symphysis pubica','Лобковый симфиз'],
+ ['Os ischii','Седалищная кость'],['SI — articulatio sacroiliaca','Крестцово-подвздошный сустав'],['Acetabulum','Вертлужная впадина'],
+ ['Foramen obturatum','Запирательное отверстие'],['Os pubis','Лобковая кость']]],
+[10,1,'Os coxae — lateralis','Тазовая кость, наружная поверхность',[
+ ['Crista iliaca','Подвздошный гребень'],['Linea glutea posterior','Задняя ягодичная линия'],SIPS,['Linea glutea anterior','Передняя ягодичная линия'],
+ SIPI,['Linea glutea inferior','Нижняя ягодичная линия'],['Spina ischiadica','Седалищная ость'],['Tuber ischiadicum','Седалищный бугор'],
+ ['Spina iliaca anterior superior','Передняя верхняя подвздошная ость'],['Spina iliaca anterior inferior','Передняя нижняя подвздошная ость'],
+ ['Acetabulum','Вертлужная впадина'],['Foramen obturatum','Запирательное отверстие']]],
+[11,1,'Os coxae — medialis','Тазовая кость, внутренняя поверхность',[
+ ['Fossa iliaca','Подвздошная ямка'],['Pecten ossis pubis','Гребень лобковой кости'],['Facies symphysialis','Симфизиальная поверхность'],
+ SIPS,SIPI,['Spina ischiadica','Седалищная ость'],['Foramen obturatum','Запирательное отверстие'],['Tuber ischiadicum','Седалищный бугор']]],
+[12,2,'Os femoris — anterior','Бедренная кость, вид спереди',[
+ ['Trochanter major','Большой вертел'],['Caput femoris','Головка бедренной кости'],['Trochanter minor','Малый вертел'],
+ ['Linea intertrochanterica','Межвертельная линия'],['Corpus femoris','Тело бедренной кости'],
+ ['Epicondylus medialis femoris','Медиальный надмыщелок бедренной кости'],['Epicondylus lateralis femoris','Латеральный надмыщелок бедренной кости']]],
+[13,2,'Os femoris — posterior','Бедренная кость, вид сзади',[
+ ['Fossa trochanterica','Вертельная ямка'],['Crista intertrochanterica','Межвертельный гребень'],['Linea pectinea','Гребенчатая линия'],
+ ['Tuberositas glutea','Ягодичная бугристость'],['Linea aspera','Шероховатая линия'],['Condylus lateralis','Латеральный мыщелок'],['Condylus medialis','Медиальный мыщелок']]],
+[14,3,'Os fibula et os tibia — anterior','Малоберцовая и большеберцовая кости, вид спереди',[
+ ['Condylus lateralis tibiae','Латеральный мыщелок большеберцовой кости'],['Caput fibulae','Головка малоберцовой кости'],['Membrana interossea','Межкостная перепонка'],
+ ['Facies anterior fibulae','Передняя поверхность малоберцовой кости'],['Malleolus lateralis','Латеральная лодыжка'],['Condylus medialis tibiae','Медиальный мыщелок большеберцовой кости'],
+ ['Pes anserinus','«Гусиная лапка»'],['Tuberositas tibiae','Бугристость большеберцовой кости'],['Margo anterior tibiae','Передний край большеберцовой кости'],
+ ['Facies medialis tibiae','Медиальная поверхность большеберцовой кости'],['Malleolus medialis','Медиальная лодыжка']]],
+[15,3,'Os fibula et os tibia — posterior','Малоберцовая и большеберцовая кости, вид сзади',[
+ ['Facies articularis superior','Верхняя суставная поверхность'],['Linea musculi solei','Линия камбаловидной мышцы'],['Corpus fibulae','Тело малоберцовой кости'],
+ ['Corpus tibiae','Тело большеберцовой кости'],['Facies posterior tibiae et fibulae','Задняя поверхность большеберцовой и малоберцовой костей']]],
+[16,4,'Ossa pedis — dorsalis','Кости стопы, тыльная сторона',[
+ ['Os cuneiforme intermedium','Промежуточная клиновидная кость'],['Os cuneiforme mediale','Медиальная клиновидная кость'],['Os naviculare','Ладьевидная кость'],
+ ['Os cuneiforme laterale','Латеральная клиновидная кость'],['Os cuboideum','Кубовидная кость'],['Os talus','Таранная кость'],
+ ['Os calcaneus','Пяточная кость'],['Tuber calcanei','Пяточный бугор']]],
+[17,4,'Ossa pedis — plantaris','Кости стопы, подошвенная сторона',[
+ ['Phalanx distalis V','Дистальная фаланга V пальца'],['Phalanx media V','Средняя фаланга V пальца'],['Phalanx proximalis V','Проксимальная фаланга V пальца'],
+ ['Os metatarsale V','V плюсневая кость'],['Tuberositas ossis metatarsalis V','Бугристость V плюсневой кости'],['Phalanx distalis I','Дистальная фаланга I пальца'],
+ ['Phalanx proximalis I','Проксимальная фаланга I пальца'],['Ossa sesamoidea','Сесамовидные кости'],['Os metatarsale I','I плюсневая кость'],
+ ['Basis ossis metatarsalis I','Основание I плюсневой кости']]],
+[18,4,'Ossa pedis — medialis','Кости стопы, медиальная сторона',[
+ ['Os naviculare','Ладьевидная кость'],['Os talus','Таранная кость'],['Os cuneiforme mediale','Медиальная клиновидная кость'],['Os calcaneus','Пяточная кость']]],
+[19,4,'Ossa pedis — lateralis','Кости стопы, латеральная сторона',[
+ ['Os talus','Таранная кость'],['Os naviculare','Ладьевидная кость'],['Os cuneiforme intermedium','Промежуточная клиновидная кость'],
+ ['Os cuneiforme laterale','Латеральная клиновидная кость'],['Os calcaneus','Пяточная кость'],['Os cuboideum','Кубовидная кость']]],
+[21,5,'Os scapula — dorsalis','Лопатка, задняя поверхность',[
+ ['Angulus superior','Верхний угол'],['Fossa supraspinata','Надостная ямка'],['Spina scapulae','Ость лопатки'],['Margo medialis','Медиальный край'],
+ ['Acromion','Акромион'],['Tuberculum infraglenoidale','Подсуставной бугорок'],['Fossa infraspinata','Подостная ямка'],['Margo lateralis','Латеральный край'],['Angulus inferior','Нижний угол']]],
+[22,5,'Os scapula — ventralis','Лопатка, рёберная поверхность',[
+ ['Tuberculum supraglenoidale','Надсуставной бугорок'],['Tuberculum infraglenoidale','Подсуставной бугорок'],['Processus coracoideus','Клювовидный отросток'],
+ ['Margo superior','Верхний край'],['Fossa subscapularis','Подлопаточная ямка'],['Facies costalis','Рёберная поверхность']]],
+[23,5,'Os clavicula — anterior','Ключица, вид спереди',[
+ ['Facies articularis acromialis','Акромиальная суставная поверхность'],['Facies articularis sternalis','Грудинная суставная поверхность']]],
+[24,6,'Os humerus — anterior','Плечевая кость, вид спереди',[
+ ['Tuberculum majus','Большой бугорок'],['Sulcus intertubercularis','Межбугорковая борозда'],['Crista tuberculi majoris','Гребень большого бугорка'],
+ ['Tuberositas deltoidea','Дельтовидная бугристость'],['Epicondylus lateralis','Латеральный надмыщелок'],['Tuberculum minus','Малый бугорок'],
+ ['Crista tuberculi minoris','Гребень малого бугорка'],['Facies anterior','Передняя поверхность'],['Epicondylus medialis','Медиальный надмыщелок']]],
+[25,6,'Os humerus — posterior','Плечевая кость, вид сзади',[
+ ['Caput humeri','Головка плечевой кости'],['Facies posterior','Задняя поверхность'],['Epicondylus medialis','Медиальный надмыщелок'],
+ ['Sulcus nervi ulnaris','Борозда локтевого нерва'],['Tuberculum majus','Большой бугорок'],['Sulcus nervi radialis','Борозда лучевого нерва'],
+ ['Epicondylus lateralis','Латеральный надмыщелок'],['Fossa olecrani','Ямка локтевого отростка']]],
+[26,7,'Os radius et os ulna — anterior','Лучевая и локтевая кости, вид спереди',[
+ ['Caput radii','Головка лучевой кости'],['Tuberositas radii','Бугристость лучевой кости'],['Facies anterior radii','Передняя поверхность лучевой кости'],
+ ['Processus coronoideus','Венечный отросток'],['Tuberositas ulnae','Бугристость локтевой кости'],['Facies anterior ulnae','Передняя поверхность локтевой кости'],['Caput ulnae','Головка локтевой кости']]],
+[27,7,'Os radius et os ulna — posterior','Лучевая и локтевая кости, вид сзади',[
+ ['Olecranon','Локтевой отросток'],['Facies posterior ulnae','Задняя поверхность локтевой кости'],['Processus styloideus ulnae','Шиловидный отросток локтевой кости'],
+ ['Caput radii','Головка лучевой кости'],['Crista musculi supinatoris','Гребень мышцы-супинатора'],['Facies posterior radii','Задняя поверхность лучевой кости'],
+ ['Processus styloideus radii','Шиловидный отросток лучевой кости']]],
+[28,8,'Ossa carpi — palmaris','Кости запястья, ладонная сторона',[
+ ['Os pisiforme','Гороховидная кость'],['Os capitatum','Головчатая кость'],['Os hamatum','Крючковидная кость'],['Os triquetrum','Трёхгранная кость'],
+ ['Os lunatum','Полулунная кость'],['Os trapezoideum','Трапециевидная кость'],['Os trapezium','Кость-трапеция'],['Os scaphoideum','Ладьевидная кость']]],
+[29,8,'Ossa metacarpalia et ossa digitorum — dorsalis','Пястные кости и кости пальцев, тыльная сторона',[
+ ['Phalanx distalis I','Дистальная фаланга I пальца'],['Phalanx proximalis I','Проксимальная фаланга I пальца'],['Os metacarpi I','I пястная кость'],
+ ['Processus styloideus radii','Шиловидный отросток лучевой кости'],['Os radius','Лучевая кость'],['Phalanx distalis V','Дистальная фаланга V пальца'],
+ ['Phalanx media V','Средняя фаланга V пальца'],['Phalanx proximalis V','Проксимальная фаланга V пальца'],
+ ['Processus styloideus ulnae','Шиловидный отросток локтевой кости'],['Os ulna','Локтевая кость']]],
+[30,9,'Ossa cranii','Кости черепа',[
+ ['Os parietale','Теменная кость'],['Os temporale','Височная кость'],['Os occipitale','Затылочная кость'],['Processus zygomaticus','Скуловой отросток'],
+ ['Processus mastoideus','Сосцевидный отросток'],['Processus styloideus','Шиловидный отросток'],['Os frontale','Лобная кость'],['Os sphenoidale','Клиновидная кость'],
+ ['Os ethmoidale','Решётчатая кость'],['Os lacrimale','Слёзная кость'],['Os nasale','Носовая кость'],['Os zygomaticum','Скуловая кость'],
+ ['Os maxilla','Верхняя челюсть'],['Os mandibula','Нижняя челюсть']]]
+].map(r=>({id:r[0],g:r[1],la:r[2],ru:r[3],items:r[4]}));
+const OV1=[['b003','Будова хребця'],['b004','Шийні хребці: п’ятий (типовий) і сьомий'],['b006','Ребро'],['b031','Кістки черепа з підписами']];
+const OV2=[['a01','Скелет верхньої кінцівки'],['a02','Лопатка, реберна поверхня'],['a03','Лопатка, задня поверхня'],['a04','Плечова кістка, спереду і ззаду'],
+ ['a05','Ліктьова кістка'],['a06','Променева кістка'],['a07','Кістки кисті'],['a08','Скелет нижньої кінцівки'],['a09','Тазова кістка, внутрішня поверхня'],
+ ['a10','Тазова кістка, зовнішня поверхня'],['a11','Тазова кістка, вид спереду'],['a12','Стегнова кістка, спереду і ззаду'],['a13','Великогомілкова кістка'],
+ ['a14','Малогомілкова кістка'],['a15','Кістки стопи, тильна поверхня'],['a16','Кістки стопи, підошовна поверхня'],['a17','Кістки стопи, латеральна поверхня'],
+ ['a18','Кістки стопи, медіальна поверхня']];
+const QT=[['num','Номер → назва'],['pos','Назва → номер'],['mix','Змішано']];
+const C=[];for(const d of D)d.items.forEach((it,i)=>C.push({k:d.id+'-'+(i+1),d,n:i+1,la:it[0],ru:it[1]}));
+const byK=new Map(C.map(c=>[c.k,c]));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const src=d=>'img/bones/'+(typeof d==='string'?d:'b'+String(d.id).padStart(3,'0'))+'.jpg';
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const KEY='kistky-cards-v1';
+let S=null,Q=null;
+const snap=()=>({known:[...S.known],groups:[...S.groups],front:S.front,shuf:S.shuf,tab:S.tab,qt:S.qt,deck:S.deck,pos:S.pos,score:S.score});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(snap()))}catch(e){}};
+const loadLS=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}};
+const inG=c=>S.groups.has(c.d.g);
+const pic=(id,alt,cls)=>'<div class="pic '+(cls||'')+'"><img src="'+src(id)+'" alt="'+esc(alt)+'"></div>';
+const dtitle=d=>'<p class="dt">'+esc(d.la)+' · '+esc(d.ru)+'</p>';
+const legend=(d,cur)=>'<ol class="leg">'+d.items.map((it,i)=>'<li'+(i+1===cur?' class="cur"':'')+'><b>'+(i+1)+'.</b><span>'+esc(it[0])+'<small>'+esc(it[1])+'</small></span></li>').join('')+'</ol>';
+const answer=c=>'<div class="ansl"><span class="num">'+c.n+'</span><div><h2>'+esc(c.la)+'</h2><p class="ru">'+esc(c.ru)+'</p></div></div>';
+const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?b:c;
+
+function buildDeck(){const ks=C.filter(c=>inG(c)&&!S.known.has(c.k)).map(c=>c.k);S.deck=S.shuf?shuffle(ks):ks;S.pos=0;S.on=false}
+function renderGroups(){
+  const n=C.filter(inG).length,all=S.groups.size===G.length;
+  $('gsum').textContent='Ділянки: '+(all?'усі':S.groups.size+' з '+G.length)+' · '+n+' '+plural(n,'картка','картки','карток');
+  $('chips').innerHTML=G.map((g,i)=>'<button class="chip" data-g="'+i+'" aria-pressed="'+S.groups.has(i)+'">'+esc(g)+' <small>'+C.filter(c=>c.d.g===i).length+'</small></button>').join('')+
+    '<button class="chip ghost" data-g="all">Вибрати всі</button><button class="chip ghost" data-g="none">Зняти всі</button>';
+}
+function renderProg(){
+  const tot=C.filter(inG).length,k=C.filter(c=>inG(c)&&S.known.has(c.k)).length;
+  $('pbar').style.width=(tot?k/tot*100:0)+'%';
+  $('ptext').innerHTML='<b>'+k+'</b> з '+tot+' вивчено · у колоді '+S.deck.length;
+}
+function setTurn(){$('ans').hidden=!S.on;$('turn').textContent=S.on?'Сховати відповідь':'Перевернути'}
+function renderCard(){
+  renderProg();
+  const empty=!S.deck.length;
+  $('cardwrap').hidden=empty;$('done').hidden=!empty;
+  if(empty){const tot=C.filter(inG).length;$('donetext').textContent=tot?'Усі '+tot+' карток з вибраних ділянок позначено як вивчені.':'Не вибрано жодної ділянки. Відкрий «Ділянки» вгорі й вибери хоча б одну.';$('restart').hidden=!tot;return}
+  if(S.pos>=S.deck.length)S.pos=0;
+  const c=byK.get(S.deck[S.pos]),card=$('card');
+  card.classList.add('noanim');card.classList.toggle('on',!!S.on);
+  const foot='<div class="foot"><b>'+esc(G[c.d.g])+'</b><span>'+(S.pos+1)+' / '+S.deck.length+'</span></div>';
+  $('front').innerHTML=S.front==='num'
+    ? '<p class="ask"><span>Що під номером <span class="num">'+c.n+'</span>?</span><small>'+esc(c.d.la)+'</small></p>'+pic(c.d,'Схема: '+c.d.la)+foot
+    : '<div class="nhead"><p class="kick">Знайди номер на схемі</p><h2>'+esc(c.la)+'</h2><p class="ru">'+esc(c.ru)+'</p></div>'+pic(c.d,'Схема: '+c.d.la)+foot;
+  $('back').innerHTML='<div class="bgrid b">'+pic(c.d,'Схема: '+c.d.la)+'<div class="info">'+answer(c)+dtitle(c.d)+legend(c.d,c.n)+'</div></div>';
+  setTurn();
+  void card.offsetWidth;card.classList.remove('noanim');
+  const nx=byK.get(S.deck[(S.pos+1)%S.deck.length]);if(nx){const im=new Image();im.src=src(nx.d)}
+  save();
+}
+function flip(){if(!S.deck.length)return;S.on=!S.on;$('card').classList.toggle('on',S.on);setTurn();if(S.on)$('back').querySelector('.bgrid').scrollTop=0}
+function go(d){if(!S.deck.length)return;S.pos=(S.pos+d+S.deck.length)%S.deck.length;S.on=false;renderCard()}
+function know(){if(!S.deck.length)return;S.known.add(S.deck[S.pos]);S.deck.splice(S.pos,1);S.on=false;renderCard()}
+function again(){if(!S.deck.length)return;const [k]=S.deck.splice(S.pos,1);S.deck.splice(Math.min(S.pos+4,S.deck.length),0,k);if(S.deck.length===1)S.pos=0;S.on=false;renderCard()}
+let resetT=0;
+function reset(){
+  const b=$('reset');
+  if(!resetT){b.textContent='Точно скинути?';resetT=setTimeout(()=>{resetT=0;b.textContent='Скинути прогрес'},3000);return}
+  clearTimeout(resetT);resetT=0;b.textContent='Скинути прогрес';
+  C.filter(inG).forEach(c=>S.known.delete(c.k));buildDeck();renderCard();
+}
+
+function newQ(){
+  const pool=C.filter(inG);
+  if(!pool.length){Q=null;renderQ();return}
+  let c=pool[rnd(pool.length)];
+  if(Q&&pool.length>1)while(c.k===Q.k)c=pool[rnd(pool.length)];
+  const t=S.qt==='mix'?(rnd(2)?'num':'pos'):S.qt;
+  let opts;
+  if(t==='pos'){
+    opts=shuffle(c.d.items.map((_,i)=>i+1).filter(n=>n!==c.n)).slice(0,3).concat(c.n).sort((a,b)=>a-b);
+  }else{
+    const seen=new Set([c.la]);opts=[c.k];
+    const cand=[...shuffle(C.filter(x=>x.d===c.d)),...shuffle(C.filter(x=>x.d!==c.d&&x.d.g===c.d.g)),...shuffle(C.filter(x=>x.d.g!==c.d.g))];
+    for(const x of cand){if(opts.length>=4)break;if(seen.has(x.la))continue;seen.add(x.la);opts.push(x.k)}
+    shuffle(opts);
+  }
+  Q={k:c.k,t,opts,pick:null};
+  renderQ();
+}
+function isRight(o){const c=byK.get(Q.k);return Q.t==='pos'?o===c.n:o===c.k}
+function renderQ(){
+  $('sr').textContent=S.score.r;$('st').textContent=S.score.t;
+  $('sp').textContent=S.score.t?Math.round(S.score.r/S.score.t*100)+'%':'';
+  const box=$('qbox');
+  if(!Q){box.innerHTML='<p>Не вибрано жодної ділянки. Відкрий «Ділянки» вгорі й вибери хоча б одну.</p>';return}
+  const c=byK.get(Q.k),done=Q.pick!==null;
+  let h='<div class="qhead">'+(Q.t==='num'
+    ? '<p class="ask" style="padding:0">Що під номером <span class="num">'+c.n+'</span>?</p>'
+    : '<div><p class="kick">Під яким номером на схемі</p><h3>'+esc(c.la)+'</h3><p class="ru">'+esc(c.ru)+'</p></div>')+pic(c.d,'Схема: '+c.d.la)+'</div>';
+  h+='<div class="opts'+(Q.t==='pos'?' nums':'')+'">'+Q.opts.map((o,i)=>{
+    let cl='';if(done){if(isRight(o))cl=' good';else if(o===Q.pick)cl=' bad'}
+    const body=Q.t==='pos'?String(o):'<span class="k">'+(i+1)+'</span><span>'+esc(byK.get(o).la)+'<small>'+esc(byK.get(o).ru)+'</small></span>';
+    return '<button class="opt'+cl+'" data-o="'+esc(o)+'"'+(done?' disabled':'')+'>'+body+'</button>';
+  }).join('')+'</div>';
+  if(done){
+    const ok=isRight(Q.pick);
+    h+='<div class="fb"><p class="'+(ok?'good':'bad')+'">'+(ok?'Правильно':'Ні, правильна відповідь виділена зеленим')+'</p>'+answer(c)+dtitle(c.d)+legend(c.d,c.n)+'</div><div class="qnext"><button class="btn pri" id="qn">Далі</button></div>';
+  }
+  box.innerHTML=h;
+  if(done)$('qn').focus();
+}
+function pick(o){if(!Q||Q.pick!==null)return;Q.pick=o;S.score.t++;if(isRight(o))S.score.r++;renderQ();save()}
+function renderQT(){$('qtypes').innerHTML=QT.map(([k,l])=>'<button class="chip" data-q="'+k+'" aria-pressed="'+(S.qt===k)+'">'+l+'</button>').join('')}
+
+const OV=[...OV1,...OV2];
+const gal=a=>a.map(([id,cap])=>'<button data-ov="'+id+'">'+pic(id,cap)+'<span>'+esc(cap)+'</span></button>').join('');
+let lastFocus=null;
+function openLb(id){const o=OV.find(x=>x[0]===id);if(!o)return;lastFocus=document.activeElement;$('lbimg').src=src(id);$('lbimg').alt=o[1];$('lbcap').textContent=o[1];$('lb').hidden=false;$('lbclose').focus()}
+function closeLb(){$('lb').hidden=true;if(lastFocus)lastFocus.focus()}
+
+function setTab(t){
+  S.tab=t;
+  for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);
+  $('v-cards').hidden=t!=='cards';$('v-quiz').hidden=t!=='quiz';$('v-over').hidden=t!=='over';$('grp').hidden=t==='over';
+  if(t==='quiz'&&!Q)newQ();
+  save();
+}
+function setFront(f){S.front=f;$('f-num').setAttribute('aria-pressed',f==='num');$('f-name').setAttribute('aria-pressed',f==='name');S.on=false;renderCard()}
+function setShuf(v){S.shuf=v;const b=$('shuf');b.setAttribute('aria-pressed',v);b.textContent=v?'Перемішано':'За порядком лекції';buildDeck();renderCard()}
+function groupsChanged(){renderGroups();buildDeck();renderCard();Q=null;if(S.tab==='quiz')newQ();save()}
+
+function bind(){
+  document.addEventListener('click',e=>{
+    if(e.target.closest('#card')){flip();return}
+    const b=e.target.closest('button');
+    if(!b)return;
+    if(b.dataset.tab)return setTab(b.dataset.tab);
+    if(b.dataset.front){setFront(b.dataset.front);$('card').focus({preventScroll:true});return}
+    if(b.dataset.g!==undefined){
+      const g=b.dataset.g;
+      if(g==='all')S.groups=new Set(G.map((_,i)=>i));else if(g==='none')S.groups=new Set();
+      else{const i=+g;S.groups.has(i)?S.groups.delete(i):S.groups.add(i)}
+      return groupsChanged();
+    }
+    if(b.dataset.q){S.qt=b.dataset.q;renderQT();Q=null;newQ();save();return}
+    if(b.dataset.o){pick(Q&&Q.t==='pos'?+b.dataset.o:b.dataset.o);return}
+    if(b.dataset.ov){openLb(b.dataset.ov);return}
+    const id=b.id;
+    if(id==='turn')flip();else if(id==='prev')go(-1);else if(id==='next')go(1);
+    else if(id==='know')know();else if(id==='again')again();
+    else if(id==='shuf')setShuf(!S.shuf);else if(id==='reset')reset();
+    else if(id==='restart'){C.filter(inG).forEach(c=>S.known.delete(c.k));buildDeck();renderCard()}
+    else if(id==='qn')newQ();
+    else if(id==='sreset'){S.score={r:0,t:0};renderQ();save()}
+    else if(id==='lbclose')closeLb();
+  });
+  $('lb').addEventListener('click',e=>{if(e.target===$('lb'))closeLb()});
+  document.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    if(!$('lb').hidden){if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();closeLb()}return}
+    const onBtn=e.target.closest&&e.target.closest('button,summary,a');
+    if(S.tab==='cards'){
+      if((e.key===' '||e.key==='Enter')&&!onBtn){e.preventDefault();flip()}
+      else if(e.key==='ArrowRight'){e.preventDefault();go(1)}
+      else if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}
+      else if(e.key==='1'&&S.on)again();
+      else if(e.key==='2'&&S.on)know();
+    }else if(S.tab==='quiz'&&Q){
+      if(/^[1-4]$/.test(e.key)&&Q.pick===null){const o=Q.opts[+e.key-1];if(o!==undefined)pick(o)}
+      else if((e.key==='Enter'||e.key==='ArrowRight')&&Q.pick!==null&&!onBtn){e.preventDefault();newQ()}
+    }
+  });
+}
+
+function start(d){
+  d=d&&Array.isArray(d.known)?d:loadLS();
+  const ok=k=>byK.has(k);
+  S={known:new Set((d.known||[]).filter(ok)),groups:new Set(Array.isArray(d.groups)?d.groups.filter(i=>G[i]):G.map((_,i)=>i)),
+     front:d.front==='name'?'name':'num',shuf:d.shuf!==false,tab:['cards','quiz','over'].includes(d.tab)?d.tab:'cards',
+     qt:QT.some(q=>q[0]===d.qt)?d.qt:'num',score:d.score&&d.score.t>=0?{r:+d.score.r||0,t:+d.score.t||0}:{r:0,t:0},deck:[],pos:0,on:false};
+  const dk=Array.isArray(d.deck)?d.deck.filter(k=>ok(k)&&!S.known.has(k)&&S.groups.has(byK.get(k).d.g)):[];
+  const need=C.filter(c=>inG(c)&&!S.known.has(c.k)).length;
+  if(dk.length===need&&need){S.deck=dk;S.pos=Math.min(+d.pos||0,dk.length-1)}else buildDeck();
+  $('f-num').setAttribute('aria-pressed',S.front==='num');$('f-name').setAttribute('aria-pressed',S.front==='name');
+  $('shuf').setAttribute('aria-pressed',S.shuf);$('shuf').textContent=S.shuf?'Перемішано':'За порядком лекції';
+  $('gal1').innerHTML=gal(OV1);$('gal2').innerHTML=gal(OV2);
+  renderGroups();renderQT();renderCard();setTab(S.tab);bind();
+  const H=window.claude&&window.claude.hot;if(H&&H.snapshot)H.snapshot(()=>snap());
+}
+const H=window.claude&&window.claude.hot;
+if(H&&H.ready)H.ready(start);else start(H&&H.data||null);
+}
+</script>
+</body>
+</html>
