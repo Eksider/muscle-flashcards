@@ -148,3 +148,19 @@ ol.leg li.cur b{color:var(--ok)}
 .gal-h:first-of-type{margin-top:0}
 .qbox.b .qhead .pic{height:clamp(300px,58vh,640px)}
 @media (min-width:640px){.bgrid.b{overflow:hidden;grid-template-rows:minmax(0,1fr)}.bgrid.b .info{overflow:auto}.bgrid.b .pic{min-height:0;margin:12px 0 12px 12px}}
+
+.snd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:16px;font-size:15px}
+.snd label{color:var(--mute)}
+.snd input{flex:1 1 140px;max-width:260px;min-height:44px;accent-color:var(--red)}
+.snd output{min-width:3.4em;font-variant-numeric:tabular-nums;font-weight:600}
+.snd .btn{margin-left:auto}
+.say{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--red);vertical-align:middle;margin-left:8px}
+.say:hover{border-color:var(--red)}
+.say.on,.ear .btn.on{outline:3px solid var(--red);outline-offset:2px}
+.ear{display:flex;flex-wrap:wrap;gap:10px}
+.ear .btn{display:inline-flex;align-items:center;gap:8px}
+.earface{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+.earface .kick{font-size:18px}
+.earface .ear{justify-content:center}
+.nhead .ear{margin-top:8px}
+@media (max-width:640px){.snd input{flex-basis:90px;max-width:none}.snd .btn{margin-left:0}.seg{display:flex;flex-wrap:wrap;width:100%}.seg span{flex:0 0 100%;padding:8px 12px 0}.seg button{flex:1 1 auto;padding:0 8px}}

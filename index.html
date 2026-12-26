@@ -28,6 +28,7 @@
     <summary><span id="gsum">Групи м’язів</span></summary>
     <div class="chips" id="chips"></div>
   </details>
+  <div class="snd" id="snd"></div>
 
   <section id="v-cards" role="tabpanel" aria-labelledby="t-cards">
     <div class="bar-row">
@@ -35,6 +36,7 @@
         <span>Лицьовий бік</span>
         <button id="f-img" data-front="img" aria-pressed="true">Малюнок</button>
         <button id="f-name" data-front="name" aria-pressed="false">Назва</button>
+        <button id="f-ear" data-front="ear" aria-pressed="false">На слух</button>
       </div>
       <div>
         <button class="btn" id="shuf" aria-pressed="true">Перемішано</button>
@@ -57,7 +59,7 @@
         <button class="btn" id="again">Повторити</button>
         <button class="btn ok" id="know">Знаю</button>
       </div>
-      <p class="hint">Клавіші: пробіл — перевернути, ← → — гортати, 1 — повторити, 2 — знаю</p>
+      <p class="hint">Клавіші: пробіл — перевернути, ← → — гортати, 1 — повторити, 2 — знаю, S — прослухати</p>
     </div>
     <div class="done" id="done" hidden>
       <h2>Колоду пройдено</h2>
@@ -70,7 +72,7 @@
     <div class="qtypes" id="qtypes" role="group" aria-label="Тип питань"></div>
     <div class="score"><span><b id="sr">0</b> з <span id="st">0</span> правильно</span><span id="sp"></span><button class="link" id="sreset">Обнулити рахунок</button></div>
     <div class="qbox" id="qbox"></div>
-    <p class="hint">Клавіші: 1–4 — вибрати відповідь, Enter — далі</p>
+    <p class="hint">Клавіші: 1–4 — вибрати відповідь, Enter — далі, S — прослухати</p>
   </section>
 
   <section id="v-over" role="tabpanel" aria-labelledby="t-over" hidden>
@@ -84,6 +86,7 @@
   <button class="btn" id="lbclose">Закрити</button>
 </div>
 
+<script src="audio.js"></script>
 <script>
 {
 const G=[
@@ -200,7 +203,7 @@ const OV=[
  ['o064','M. Iliopsoas і привідні м’язи стегна'],
  ['o070','Короткі зовнішні ротатори стегна']
 ];
-const QT=[['img','Малюнок → назва'],['pic','Назва → малюнок'],['o','Початок (O)'],['i','Прикріплення (I)'],['f','Функція (F)'],['n','Нерв (N)'],['mix','Змішано']];
+const QT=[['img','Малюнок → назва'],['pic','Назва → малюнок'],['ear','На слух → малюнок'],['o','Початок (O)'],['i','Прикріплення (I)'],['f','Функція (F)'],['n','Нерв (N)'],['mix','Змішано']];
 const M=R.map(r=>({id:r[0],g:r[1],la:r[2],ru:r[3],part:r[4],o:r[5],i:r[6],ft:r[7].split(' | ').join('; '),f:r[7].split(' | ').map(s=>{const k=s.indexOf(':');return k<0?['',s]:[s.slice(0,k),s.slice(k+1).trim()]}),n:r[8],note:r[9]||''}));
 const byId=new Map(M.map(m=>[m.id,m]));
 const $=id=>document.getElementById(id);
@@ -209,7 +212,7 @@ const src=id=>'img/'+(typeof id==='string'?id:'m'+String(id).padStart(3,'0'))+'.
 const rnd=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const KEY='lihased-cards-v1';
-let S=null,Q=null;
+let S=null,Q=null,ready=false;
 
 const snap=()=>({known:[...S.known],groups:[...S.groups],front:S.front,shuf:S.shuf,tab:S.tab,qt:S.qt,deck:S.deck,pos:S.pos,score:S.score});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(snap()))}catch(e){}};
@@ -217,7 +220,7 @@ const loadLS=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){
 const inG=m=>S.groups.has(m.g);
 
 const rows=(m,cls)=>'<dl>'+[['O','Початок',esc(m.o)],['I','Прикріплення',esc(m.i)],['F','Функція',m.f.map(([k,v])=>k?'<b>'+esc(k)+':</b> '+esc(v):esc(v)).join('<br>')],['N','Нерв',esc(m.n)]].map(([l,t,v])=>'<div class="row"><dt><span class="lt">'+l+'</span>'+t+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>'+(m.note?'<p class="note">'+esc(m.note)+'</p>':'');
-const head=m=>'<h2>'+esc(m.la)+'</h2><p class="ru">'+esc(m.ru)+'</p>'+(m.part?'<span class="part">входить до '+esc(m.part)+'</span>':'');
+const head=m=>'<h2>'+esc(m.la)+Snd.btn(m.la,'la')+'</h2><p class="ru">'+esc(m.ru)+Snd.btn(m.la,'ru')+'</p>'+(m.part?'<span class="part">входить до '+esc(m.part)+'</span>':'');
 const pic=(id,alt,cls)=>'<div class="pic '+(cls||'')+'"><img src="'+src(id)+'" alt="'+esc(alt)+'"></div>';
 
 function buildDeck(){
@@ -254,16 +257,19 @@ function renderCard(anim){
   const foot='<div class="foot"><b>'+esc(G[m.g][0])+'</b><span>'+(S.pos+1)+' / '+S.deck.length+'</span></div>';
   $('front').innerHTML=S.front==='img'
     ? pic(m.id,'Малюнок м’яза')+foot
+    : S.front==='ear'
+    ? '<div class="earface"><p class="kick">Послухай назву й згадай м’яз</p>'+Snd.ear(m.la)+'</div>'+foot
     : '<div class="nameface"><p class="kick">Згадай O, I, F, N</p>'+head(m)+'</div>'+foot;
   $('back').innerHTML='<div class="bgrid">'+pic(m.id,m.la,S.front==='img'?'hide-sm':'')+'<div class="info">'+head(m)+rows(m)+'</div></div>';
   $('ans').hidden=!S.on;
   $('turn').textContent=S.on?'Сховати відповідь':'Перевернути';
   if(!anim){void card.offsetWidth;card.classList.remove('noanim')}
-  const nx=S.deck[(S.pos+1)%S.deck.length];if(nx){const im=new Image();im.src=src(nx)}
+  const nx=S.deck[(S.pos+1)%S.deck.length];if(nx){const im=new Image();im.src=src(nx);Snd.preload(byId.get(nx).la)}
   save();
+  if(!S.on){Snd.stop();if(S.front==='ear'&&S.tab==='cards'&&ready)Snd.say(m.la)}
 }
 
-function flip(){if(!S.deck.length)return;S.on=!S.on;$('card').classList.toggle('on',S.on);$('ans').hidden=!S.on;$('turn').textContent=S.on?'Сховати відповідь':'Перевернути';if(S.on)$('back').querySelector('.bgrid').scrollTop=0}
+function flip(){if(!S.deck.length)return;S.on=!S.on;$('card').classList.toggle('on',S.on);$('ans').hidden=!S.on;$('turn').textContent=S.on?'Сховати відповідь':'Перевернути';if(S.on){$('back').querySelector('.bgrid').scrollTop=0;if(S.front!=='ear')Snd.auto(byId.get(S.deck[S.pos]).la)}else Snd.stop()}
 function go(d){if(!S.deck.length)return;S.pos=(S.pos+d+S.deck.length)%S.deck.length;S.on=false;renderCard(false)}
 function know(){if(!S.deck.length)return;S.known.add(S.deck[S.pos]);S.deck.splice(S.pos,1);S.on=false;renderCard(false)}
 function again(){
@@ -294,7 +300,7 @@ function newQ(){
   const cand=[...shuffle(M.filter(x=>x.g===m.g&&x!==m)),...shuffle(pool.filter(x=>x.g!==m.g)),...shuffle(M.filter(x=>!inG(x)))];
   for(const x of cand){if(opts.length>=4)break;const v=val(x,t);if(seen.has(v))continue;seen.add(v);opts.push(x)}
   Q={id:m.id,t,opts:shuffle(opts).map(x=>x.id),pick:null};
-  renderQ();
+  renderQ();Snd.stop();if(t==='ear'&&ready)Snd.say(m.la);
 }
 function renderQ(){
   $('sr').textContent=S.score.r;$('st').textContent=S.score.t;
@@ -302,17 +308,17 @@ function renderQ(){
   const box=$('qbox');
   if(!Q){box.innerHTML='<p>Не вибрано жодної групи. Відкрий «Групи» вгорі й вибери хоча б одну.</p>';return}
   const m=byId.get(Q.id), t=Q.t, done=Q.pick!==null;
-  const ask={img:'Що це за м’яз?',pic:'Знайди цей м’яз на малюнку',o:'Де початок (O) цього м’яза?',i:'Де прикріплення (I) цього м’яза?',f:'Яка функція (F) цього м’яза?',n:'Який нерв (N) іннервує цей м’яз?'}[t];
-  let h='<div class="qhead">'+(t==='img'?pic(m.id,'Малюнок м’яза')+'<p class="kick">'+ask+'</p>':'<div><p class="kick">'+ask+'</p><h3>'+esc(m.la)+'</h3><p class="ru">'+esc(m.ru)+'</p></div>')+'</div>';
-  h+='<div class="opts'+(t==='pic'?' pics':'')+'">'+Q.opts.map((id,k)=>{
+  const ask={img:'Що це за м’яз?',pic:'Знайди цей м’яз на малюнку',ear:'Послухай і знайди цей м’яз на малюнку',o:'Де початок (O) цього м’яза?',i:'Де прикріплення (I) цього м’яза?',f:'Яка функція (F) цього м’яза?',n:'Який нерв (N) іннервує цей м’яз?'}[t];
+  let h='<div class="qhead">'+(t==='img'?pic(m.id,'Малюнок м’яза')+'<p class="kick">'+ask+'</p>':t==='ear'?'<div><p class="kick">'+ask+'</p>'+Snd.ear(m.la)+'</div>':'<div><p class="kick">'+ask+'</p><h3>'+esc(m.la)+Snd.btn(m.la,'la')+'</h3><p class="ru">'+esc(m.ru)+Snd.btn(m.la,'ru')+'</p></div>')+'</div>';
+  h+='<div class="opts'+(t==='pic'||t==='ear'?' pics':'')+'">'+Q.opts.map((id,k)=>{
     const x=byId.get(id);let c='';
     if(done){if(id===Q.id)c=' good';else if(id===Q.pick)c=' bad'}
-    const body=t==='pic'?pic(id,'Варіант '+(k+1)):t==='img'?'<span>'+esc(x.la)+'<small>'+esc(x.ru)+'</small></span>':'<span>'+esc(val(x,t))+'</span>';
-    return '<button class="opt'+c+'" data-o="'+id+'"'+(done?' disabled':'')+'>'+(t==='pic'?'':'<span class="k">'+(k+1)+'</span>')+body+'</button>';
+    const body=t==='pic'||t==='ear'?pic(id,'Варіант '+(k+1)):t==='img'?'<span>'+esc(x.la)+'<small>'+esc(x.ru)+'</small></span>':'<span>'+esc(val(x,t))+'</span>';
+    return '<button class="opt'+c+'" data-o="'+id+'"'+(done?' disabled':'')+'>'+(t==='pic'||t==='ear'?'':'<span class="k">'+(k+1)+'</span>')+body+'</button>';
   }).join('')+'</div>';
   if(done){
     const ok=Q.pick===Q.id;
-    h+='<div class="fb"><p class="'+(ok?'good':'bad')+'">'+(ok?'Правильно':'Ні, правильна відповідь виділена зеленим')+'</p><strong>'+esc(m.la)+'</strong> · '+esc(m.ru)+rows(m)+'</div>';
+    h+='<div class="fb"><p class="'+(ok?'good':'bad')+'">'+(ok?'Правильно':'Ні, правильна відповідь виділена зеленим')+'</p><strong>'+esc(m.la)+'</strong>'+Snd.btn(m.la,'la')+' · '+esc(m.ru)+Snd.btn(m.la,'ru')+rows(m)+'</div>';
     h+='<div class="qnext"><button class="btn pri" id="qn">Далі</button></div>';
   }
   box.innerHTML=h;
@@ -335,14 +341,20 @@ function setTab(t){
   S.tab=t;
   for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);
   $('v-cards').hidden=t!=='cards';$('v-quiz').hidden=t!=='quiz';$('v-over').hidden=t!=='over';
-  $('grp').hidden=t==='over';
+  $('grp').hidden=$('snd').hidden=t==='over';Snd.stop();
   if(t==='quiz'&&!Q)newQ();
   save();
 }
-function setFront(f){S.front=f;$('f-img').setAttribute('aria-pressed',f==='img');$('f-name').setAttribute('aria-pressed',f==='name');S.on=false;renderCard(false)}
+function setFront(f){S.front=f;$('f-img').setAttribute('aria-pressed',f==='img');$('f-name').setAttribute('aria-pressed',f==='name');$('f-ear').setAttribute('aria-pressed',f==='ear');S.on=false;renderCard(false)}
 function setShuf(v){S.shuf=v;const b=$('shuf');b.setAttribute('aria-pressed',v);b.textContent=v?'Перемішано':'За порядком лекції';buildDeck();renderCard(false)}
 
 function groupsChanged(){renderGroups();buildDeck();renderCard(false);Q=null;if(S.tab==='quiz')newQ();save()}
+
+/* S key: say the current name, unless it would give the answer away */
+function hear(){
+  if(S.tab==='cards'&&S.deck.length&&(S.on||S.front!=='img'))Snd.say(byId.get(S.deck[S.pos]).la);
+  else if(S.tab==='quiz'&&Q&&(Q.pick!==null||Q.t!=='img'))Snd.say(byId.get(Q.id).la);
+}
 
 function bind(){
   document.addEventListener('click',e=>{
@@ -372,9 +384,10 @@ function bind(){
   });
   $('lb').addEventListener('click',e=>{if(e.target===$('lb'))closeLb()});
   document.addEventListener('keydown',e=>{
-    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches&&e.target.matches('input'))return;
     if(!$('lb').hidden){if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();closeLb()}return}
     const onBtn=e.target.closest&&e.target.closest('button,summary');
+    if(e.code==='KeyS'&&!e.repeat){hear();return}
     if(S.tab==='cards'){
       if((e.key===' '||e.key==='Enter')&&!onBtn){e.preventDefault();flip()}
       else if(e.key==='ArrowRight'){e.preventDefault();go(1)}
@@ -392,14 +405,14 @@ function start(d){
   d=d&&Array.isArray(d.known)?d:loadLS();
   const ok=x=>byId.has(x);
   S={known:new Set((d.known||[]).filter(ok)),groups:new Set(Array.isArray(d.groups)?d.groups.filter(i=>G[i]):G.map((_,i)=>i)),
-     front:d.front==='name'?'name':'img',shuf:d.shuf!==false,tab:['cards','quiz','over'].includes(d.tab)?d.tab:'cards',
+     front:['name','ear'].includes(d.front)?d.front:'img',shuf:d.shuf!==false,tab:['cards','quiz','over'].includes(d.tab)?d.tab:'cards',
      qt:QT.some(q=>q[0]===d.qt)?d.qt:'img',score:d.score&&d.score.t>=0?{r:+d.score.r||0,t:+d.score.t||0}:{r:0,t:0},deck:[],pos:0,on:false};
   const dk=Array.isArray(d.deck)?d.deck.filter(x=>ok(x)&&!S.known.has(x)&&S.groups.has(byId.get(x).g)):[];
   const need=M.filter(m=>inG(m)&&!S.known.has(m.id)).length;
   if(dk.length===need&&need){S.deck=dk;S.pos=Math.min(+d.pos||0,dk.length-1)}else buildDeck();
-  $('f-img').setAttribute('aria-pressed',S.front==='img');$('f-name').setAttribute('aria-pressed',S.front==='name');
+  $('f-img').setAttribute('aria-pressed',S.front==='img');$('f-name').setAttribute('aria-pressed',S.front==='name');$('f-ear').setAttribute('aria-pressed',S.front==='ear');
   $('shuf').setAttribute('aria-pressed',S.shuf);$('shuf').textContent=S.shuf?'Перемішано':'За порядком лекції';
-  renderGroups();renderQT();renderOv();renderCard(false);setTab(S.tab);bind();
+  renderGroups();renderQT();renderOv();renderCard(false);setTab(S.tab);bind();Snd.bar($('snd'));ready=true;
   const H=window.claude&&window.claude.hot;if(H&&H.snapshot)H.snapshot(()=>snap());
 }
 const H=window.claude&&window.claude.hot;
