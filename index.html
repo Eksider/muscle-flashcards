@@ -89,6 +89,7 @@
 
 <script src="audio.js"></script>
 <script src="muscles.js"></script>
+<script src="attach.js"></script>
 <script src="model.js"></script>
 <script>
 {
@@ -316,7 +317,7 @@ function bind(){
   });
 }
 
-M3.on('card',b=>{const m=byId.get(+b.dataset.v);M3.open({title:'<h2>'+esc(m.la)+Snd.btn(m.la,'la')+'</h2><p class="ru">'+esc(m.ru)+'</p>',legend:M3.legend(m),show:M3.muscle(m)})});
+M3.on('card',b=>{const m=byId.get(+b.dataset.v);M3.open({title:'<h2>'+esc(m.la)+Snd.btn(m.la,'la')+'</h2><p class="ru">'+esc(m.ru)+'</p>',legend:M3.legend(m),show:M3.muscle(m),muscle:m})});
 
 function start(d){
   d=d&&Array.isArray(d.known)?d:loadLS();

@@ -20,12 +20,25 @@
 </header>
 <main class="in wide">
   <div class="atools">
-    <div class="finds"><select id="find" aria-label="Знайти м’яз"></select><select id="findb" aria-label="Знайти кістку"><option value="">Кістка…</option></select></div>
-    <div class="seg" role="group" aria-label="Що показувати">
+    <div class="finds" id="finds">
+      <input id="q" type="text" role="combobox" aria-label="Знайти м’яз або кістку" aria-autocomplete="list" aria-expanded="false" aria-controls="ql" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="М’яз або кістка…">
+      <button id="qx" type="button" aria-label="Очистити пошук" hidden>×</button>
+      <button id="qb" type="button" aria-expanded="false" aria-controls="qp">Список</button>
+      <div id="qp" class="qpop" hidden>
+        <div class="qtabs" role="group" aria-label="Що в списку"><button type="button" data-qt="" aria-pressed="true">Усе</button><button type="button" data-qt="m" aria-pressed="false">М’язи</button><button type="button" data-qt="b" aria-pressed="false">Кістки</button></div>
+        <div id="ql" role="listbox" aria-label="М’язи й кістки"></div>
+      </div>
+    </div>
+    <div class="seg modes" role="group" aria-label="Версія показу">
+      <button data-mode="all" aria-pressed="true">Усе тіло</button>
+      <button data-mode="bones" aria-pressed="false" disabled>М’яз + кістки</button>
+      <button data-mode="only" aria-pressed="false" disabled>Лише вибране</button>
+    </div>
+    <div class="seg s2" role="group" aria-label="Шари">
       <button id="lm" aria-pressed="true">М’язи</button>
       <button id="lb1" aria-pressed="true">Кістки</button>
     </div>
-    <div class="seg" role="group" aria-label="Вигляд">
+    <div class="seg s3" role="group" aria-label="Вигляд">
       <button data-az="0">Спереду</button>
       <button data-az="180">Ззаду</button>
       <button data-az="-90">Збоку</button>
@@ -46,21 +59,31 @@
 <script src="audio.js"></script>
 <script src="muscles.js"></script>
 <script src="bones.js"></script>
+<script src="attach.js"></script>
+<script src="search.js"></script>
 <script src="model.js"></script>
 <script>
 {
 const {G,M,esc,rows}=MUS,byId=new Map(M.map(m=>[m.id,m])),$=id=>document.getElementById(id);
-const st={groups:new Set(G.map((_,i)=>i)),muscles:true,bones:true,hidden:new Set(),sel:null,solo:false,az:0};
+const st={groups:new Set(G.map((_,i)=>i)),muscles:true,bones:true,hidden:new Set(),sel:null,mode:'all',auto:false,az:0};
 let v=null;
 /* Neighbouring muscles get slightly different reds so that their borders are visible. */
 const tint=id=>'hsl('+(2+id*7%13)+','+(44+id*5%14)+'%,'+(43+id*11%14)+'%)';
 const vis=m=>st.groups.has(m.g)&&!st.hidden.has(m.id);
+const files=G.map((_,i)=>'m'+i);
 function opts(){
-  const mu={},s=st.sel&&st.sel.t==='m'?st.sel.id:null,b=st.sel&&st.sel.t==='b'?st.sel.id:null;
-  if(st.solo&&b)return {files:G.map((_,i)=>'m'+i),muscles:{},bones:[b],oneSide:true,pick};
-  if(st.solo&&s)mu[s]='#d8543f';
-  else if(st.muscles)for(const m of M)if(vis(m)||m.id===s)mu[m.id]=m.id===s?'#ff7a2f':tint(m.id);
-  return {files:G.map((_,i)=>'m'+i),muscles:mu,both:!(st.solo&&s),alpha:st.solo&&s?.62:1,marks:st.solo&&s?s:null,bones:st.bones||st.solo,hi:st.sel&&st.sel.t==='b'?[st.sel.id]:[],pick,label:'3D-модель скелета і м’язів'};
+  const mu={},s=st.sel&&st.sel.t==='m'?st.sel.id:null,b=st.sel&&st.sel.t==='b'?st.sel.id:null,base={files,pick,label:'3D-модель скелета і м’язів'};
+  if(st.mode!=='all'&&s)return st.mode==='only'?{...base,muscles:{[s]:'#c9503f'},bones:[],oneSide:true}:{...base,muscles:{[s]:'#c9503f'},alpha:.62,marks:s,single:s,bones:ATT.of(s).all,oneSide:true};
+  if(st.mode!=='all'&&b){
+    const a=ATT.at(b),mid=b.startsWith('c_');
+    if(st.mode==='bones')for(const id of [...a.o,...a.i])mu[id]=tint(id);
+    return {...base,muscles:mu,alpha:.32,both:mid,bones:[b],oneSide:!mid};
+  }
+  /* Whole body. With the muscle layer off, a chosen muscle is shown on the bare skeleton with its attachment areas. */
+  const bare=!st.muscles&&s;
+  if(st.muscles)for(const m of M)if(vis(m)||m.id===s)mu[m.id]=m.id===s?'#ff7a2f':tint(m.id);
+  if(bare)mu[s]='#d8543f';
+  return {...base,muscles:mu,both:!bare,alpha:bare?.62:1,marks:bare?s:null,single:bare?s:null,bones:st.bones,hi:b?[b]:[]};
 }
 const draw=()=>{if(v)v.update(opts())};
 function fit(){
@@ -69,52 +92,102 @@ function fit(){
   else v.look({names:v.boneNames(),both:true,az,el:.03,pad:1.04});
 }
 function pick(n){
-  if(!n){if(!st.solo){st.sel=null;marks();draw();panel()}return}
-  if(/^m\d/.test(n)){const id=+n.slice(1);select({t:'m',id},false)}else if(!st.solo)select({t:'b',id:n},false);
+  if(!n){if(st.mode==='all'){st.sel=null;marks();draw();panel()}return}
+  const s=/^m\d/.test(n)?{t:'m',id:+n.slice(1)}:{t:'b',id:n};if(st.sel&&st.sel.t===s.t&&st.sel.id===s.id)return;
+  select(s,st.mode!=='all');
 }
 const layer=(k,id,on)=>{st[k]=on;$(id).setAttribute('aria-pressed',on)};
 function select(s,zoom){
   st.sel=s;
-  /* A bone chosen from the list would be covered by the muscles, so they are switched off. */
-  if(s.t==='b'){if(!st.bones)layer('bones','lb1',true);if(zoom)layer('muscles','lm',false)}
-  if(s.t==='m'){st.hidden.delete(s.id);if(!st.muscles&&!st.solo)layer('muscles','lm',true)}
+  /* A bone chosen from the list would be covered by the muscles, so they are switched off until a muscle is chosen. */
+  if(st.mode==='all'){
+    if(s.t==='b'){if(!st.bones)layer('bones','lb1',true);if(zoom&&st.muscles){layer('muscles','lm',false);st.auto=true}}
+    else if(st.auto){layer('muscles','lm',true);st.auto=false}
+  }
+  if(s.t==='m'){st.hidden.delete(s.id)}
   marks();draw();panel();if(zoom&&v)near();
 }
+/* Three versions: all = whole body, bones = the muscle with its bones (or the bone with its muscles), only = the chosen one alone */
+function mode(k){st.mode=k;draw();panel();if(k==='all')st.sel?near():fit();else near()}
+function bar(){
+  if(!st.sel)st.mode='all';
+  for(const b of document.querySelectorAll('[data-mode]')){b.disabled=!st.sel&&b.dataset.mode!=='all';b.setAttribute('aria-pressed',b.dataset.mode===st.mode)}
+  document.querySelector('[data-mode=bones]').textContent=st.sel&&st.sel.t==='b'?'Кістка + м’язи':'М’яз + кістки';
+  $('lm').disabled=$('lb1').disabled=st.mode!=='all';
+}
 /* Without an angle the camera goes to the side from which the structure is seen best. */
-function near(az){if(!st.sel||!v)return;const n=st.sel.t==='m'?'m'+st.sel.id:st.sel.id;v.look({names:[n],az:az??v.bestAz(n),both:false,pad:1.8})}
-function marks(){$('find').value=st.sel&&st.sel.t==='m'?st.sel.id:'';$('findb').value=st.sel&&st.sel.t==='b'?st.sel.id:''}
+function near(az){if(!st.sel||!v)return;const n=st.sel.t==='m'?'m'+st.sel.id:st.sel.id;const names=st.mode==='bones'&&st.sel.t==='m'?[n,...ATT.of(st.sel.id).all]:[n];v.look({names,az:az??v.bestAz(n),both:false,pad:st.mode==='only'?1.15:st.mode==='all'?1.8:names.length>1?1.08:1.7})}
+function marks(){$('q').value=st.sel?(st.sel.t==='m'?byId.get(st.sel.id).la:BON.name(st.sel.id).la):'';$('qx').hidden=!$('q').value}
 function panel(){
+  bar();
   const s=st.sel,back=st.hidden.size?'<button class="btn" data-a="unhide">Повернути сховані ('+st.hidden.size+')</button>':'';
-  if(!s){$('panel').innerHTML='<p class="kick">Нічого не вибрано</p><p>Натисни на м’яз чи кістку на моделі або вибери їх у списках угорі. Верхні м’язи можна ховати по одному, щоб побачити глибші.</p>'+(back?'<div class="abtn">'+back+'</div>':'');return}
-  if(s.t==='b'){const b=BON.name(s.id);$('panel').innerHTML='<h2>'+esc(b.la)+(b.sound?Snd.btn(b.la,'la'):'')+'</h2><p class="ru">'+esc(b.ru)+(b.sound?Snd.btn(b.la,'ru'):'')+'</p><div class="abtn"><button class="btn'+(st.solo?' pri':'')+'" data-a="solo" aria-pressed="'+st.solo+'">'+(st.solo?'Показати всі':'Лише ця кістка')+'</button><button class="btn" data-a="near">Наблизити</button>'+(st.muscles||st.solo?'':'<button class="btn" data-a="mus">Показати м’язи</button>')+back+'</div>';return}
+  if(!s){$('panel').innerHTML='<p class="kick">Нічого не вибрано</p><p>Натисни на м’яз чи кістку на моделі або знайди за назвою вгорі: українською, російською, латиною, англійською чи естонською. Верхні м’язи можна ховати по одному, щоб побачити глибші.</p>'+(back?'<div class="abtn">'+back+'</div>':'');return}
+  if(s.t==='b'){const b=BON.name(s.id);$('panel').innerHTML='<h2>'+esc(b.la)+(b.sound?Snd.btn(b.la,'la'):'')+'</h2><p class="ru">'+esc(b.ru)+(b.sound?Snd.btn(b.la,'ru'):'')+'</p><div class="abtn"><button class="btn" data-a="near">Наблизити</button>'+(st.muscles||st.mode!=='all'?'':'<button class="btn" data-a="mus">Показати м’язи</button>')+back+'</div>'+attached(s.id);return}
   const m=byId.get(s.id);
   $('panel').innerHTML='<h2>'+esc(m.la)+Snd.btn(m.la,'la')+'</h2><p class="ru">'+esc(m.ru)+Snd.btn(m.la,'ru')+'</p>'+(m.part?'<span class="part">входить до '+esc(m.part)+'</span>':'')+
-    '<div class="abtn"><button class="btn'+(st.solo?' pri':'')+'" data-a="solo" aria-pressed="'+st.solo+'">'+(st.solo?'Показати всі':'Лише цей м’яз')+'</button>'+(st.solo?'':'<button class="btn" data-a="hide">Сховати</button>')+'<button class="btn" data-a="near">Наблизити</button>'+back+'</div>'+
-    (st.solo?'<div class="m3leg">'+M3.legend(m)+'</div>':'')+rows(m);
+    '<div class="abtn">'+(st.mode==='all'&&st.muscles?'<button class="btn" data-a="hide">Сховати</button>':'')+'<button class="btn" data-a="near">Наблизити</button>'+back+'</div>'+
+    (st.mode==='bones'||st.mode==='all'&&!st.muscles?'<div class="m3leg">'+M3.legend(m)+'</div>':'')+rows(m);
+}
+/* Muscles of the lecture that start from or end on the bone */
+function attached(b){
+  const a=ATT.at(b),row=(k,t,ids)=>ids.length?'<div class="row"><dt><span class="lt">'+k+'</span>'+t+'</dt><dd class="mlist">'+ids.map(id=>'<button data-mus="'+id+'">'+esc(byId.get(id).la)+'</button>').join('')+'</dd></div>':'';
+  return a.o.length+a.i.length?'<dl>'+row('O','Тут починаються',a.o)+row('I','Тут прикріплюються',a.i)+'</dl>':'<p>М’язи з лекції до цієї кістки не кріпляться.</p>';
 }
 function groups(){
   const all=st.groups.size===G.length;$('gsum').textContent='Групи м’язів: '+(all?'усі':st.groups.size+' з '+G.length);
   $('chips').innerHTML=G.map((g,i)=>'<button class="chip" data-g="'+i+'" aria-pressed="'+st.groups.has(i)+'">'+esc(g[0])+' <small>'+M.filter(m=>m.g===i).length+'</small></button>').join('')+'<button class="chip ghost" data-g="all">Вибрати всі</button><button class="chip ghost" data-g="none">Зняти всі</button>';
 }
-$('find').innerHTML='<option value="">М’яз…</option>'+G.map((g,i)=>'<optgroup label="'+esc(g[0])+'">'+M.filter(m=>m.g===i).map(m=>'<option value="'+m.id+'">'+esc(m.la)+'</option>').join('')+'</optgroup>').join('');
-$('find').addEventListener('change',e=>{if(e.target.value){if(st.solo)st.solo=false;select({t:'m',id:+e.target.value},true)}});
-$('findb').addEventListener('change',e=>{if(e.target.value){st.solo=false;select({t:'b',id:e.target.value},true)}});
+/* Search box with a list: typing filters it, "Список" opens all muscles and bones by region without the keyboard */
+let bones=[],typed=false,kind='',act=-1;
+const box=$('finds'),pop=$('qp'),inp=$('q');
+function item(x,q){
+  const w=q?FIND.why(x,q):'',on=st.sel&&st.sel.t===x.t&&st.sel.id===x.id;
+  return '<div class="qo" role="option" id="o-'+x.t+x.id+'" data-t="'+x.t+'" data-id="'+x.id+'" aria-selected="'+!!on+'"><b>'+esc(x.la)+'</b><small>'+esc(x.ru)+(w?' · '+esc(w):'')+'</small></div>';
+}
+function fill(){
+  const q=typed?inp.value.trim():'',all=FIND.query(q).filter(x=>!kind||x.t===kind);act=-1;inp.removeAttribute('aria-activedescendant');
+  if(q)$('ql').innerHTML=all.length?all.slice(0,60).map(x=>item(x,q)).join(''):'<p class="qno">Нічого не знайдено. Спробуй іншу мову або частину назви.</p>';
+  else{
+    const by=new Map(all.map(x=>[x.t+x.id,x])),grp=(t,ks)=>{const r=ks.map(k=>by.get(k)).filter(Boolean);return r.length?'<div role="group" aria-label="'+esc(t)+'"><p class="qg">'+esc(t)+'</p>'+r.map(x=>item(x,'')).join('')+'</div>':''};
+    $('ql').innerHTML=G.map((g,i)=>grp('М’язи: '+g[0],M.filter(m=>m.g===i).map(m=>'m'+m.id))).join('')+BON.list(bones).map(([t,ns])=>grp('Кістки: '+t,ns.map(n=>'b'+n))).join('');
+  }
+  $('ql').scrollTop=0;
+}
+function openList(){fill();pop.hidden=false;inp.setAttribute('aria-expanded',true);$('qb').setAttribute('aria-expanded',true);if(!typed){const o=$('ql').querySelector('[aria-selected=true]');if(o)$('ql').scrollTop=o.offsetTop-80}}
+function closeList(){pop.hidden=true;typed=false;inp.setAttribute('aria-expanded',false);$('qb').setAttribute('aria-expanded',false);marks()}
+function choose(o){const t=o.dataset.t,id=t==='m'?+o.dataset.id:o.dataset.id;typed=false;inp.blur();select({t,id},true);closeList()}
+function move(d){const os=[...$('ql').querySelectorAll('.qo')];if(!os.length)return;if(os[act])os[act].classList.remove('act');act=(act+d+os.length)%os.length;os[act].classList.add('act');os[act].scrollIntoView({block:'nearest'});inp.setAttribute('aria-activedescendant',os[act].id)}
+inp.addEventListener('focus',()=>{inp.select();if(pop.hidden)openList()});
+inp.addEventListener('click',()=>{if(pop.hidden)openList()});
+inp.addEventListener('input',()=>{typed=true;$('qx').hidden=!inp.value;if(pop.hidden)openList();else fill()});
+inp.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(pop.hidden)openList();move(e.key==='ArrowDown'?1:act<0?0:-1)}
+  else if(e.key==='Enter'){const os=$('ql').querySelectorAll('.qo'),o=act>=0?os[act]:typed&&inp.value.trim()?os[0]:null;if(o&&!pop.hidden){e.preventDefault();choose(o)}}
+  else if(e.key==='Escape'&&!pop.hidden){e.preventDefault();closeList()}
+  else if(e.key==='Tab')closeList();
+});
+pop.addEventListener('mousedown',e=>e.preventDefault()); /* keep the focus in the box */
+pop.addEventListener('click',e=>{const o=e.target.closest('.qo'),t=e.target.closest('[data-qt]');if(o)choose(o);else if(t){kind=t.dataset.qt;for(const b of pop.querySelectorAll('[data-qt]'))b.setAttribute('aria-pressed',b===t);fill()}});
+$('qb').addEventListener('click',()=>{if(pop.hidden){typed=false;openList()}else closeList()});
+$('qx').addEventListener('click',()=>{inp.value='';typed=true;$('qx').hidden=true;inp.focus();fill()});
+document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!box.contains(e.target))closeList()});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.g!==undefined){const g=d.g;if(g==='all')st.groups=new Set(G.map((_,i)=>i));else if(g==='none')st.groups=new Set();else st.groups.has(+g)?st.groups.delete(+g):st.groups.add(+g);groups();if(st.sel&&st.sel.t==='m'&&!st.groups.has(byId.get(st.sel.id).g))st.sel=null;st.solo=false;marks();draw();panel();fit()}
-  else if(d.az!==undefined){st.az=+d.az;st.sel&&st.solo?near(st.az*Math.PI/180):fit()}
-  else if(b.id==='lm'){st.muscles=!st.muscles;b.setAttribute('aria-pressed',st.muscles);draw();panel()}
+  if(d.g!==undefined){const g=d.g;if(g==='all')st.groups=new Set(G.map((_,i)=>i));else if(g==='none')st.groups=new Set();else st.groups.has(+g)?st.groups.delete(+g):st.groups.add(+g);groups();if(st.sel&&st.sel.t==='m'&&!st.groups.has(byId.get(st.sel.id).g))st.sel=null;marks();draw();panel();fit()}
+  else if(d.az!==undefined){st.az=+d.az;st.mode!=='all'?near(st.az*Math.PI/180):fit()}
+  else if(b.id==='lm'){st.muscles=!st.muscles;st.auto=false;b.setAttribute('aria-pressed',st.muscles);draw();panel()}
   else if(b.id==='lb1'){st.bones=!st.bones;b.setAttribute('aria-pressed',st.bones);draw()}
-  else if(d.a==='solo'){st.solo=!st.solo;draw();panel()}
+  else if(d.mode)mode(d.mode);
+  else if(d.mus)select({t:'m',id:+d.mus},true);
   else if(d.a==='hide'){st.hidden.add(st.sel.id);st.sel=null;marks();draw();panel()}
   else if(d.a==='unhide'){st.hidden.clear();draw();panel()}
   else if(d.a==='mus'){layer('muscles','lm',true);draw();panel()}
   else if(d.a==='near')near();
 });
-Snd.bar($('snd'));groups();panel();
+Snd.bar($('snd'));FIND.build(M,[],BON.name);groups();panel();
 M3.mount($('view'),opts()).then(x=>{
   v=x;if(!v)return;fit();
-  $('findb').innerHTML='<option value="">Кістка…</option>'+BON.list(v.boneNames()).map(([t,ns])=>'<optgroup label="'+t+'">'+ns.map(n=>'<option value="'+n+'">'+esc(BON.name(n).la)+'</option>').join('')+'</optgroup>').join('');marks();
+  bones=v.boneNames();FIND.build(M,bones,BON.name);if(!pop.hidden)fill();
 });
 }
 </script>

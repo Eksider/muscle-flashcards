@@ -24,7 +24,7 @@ function init(){
   scene.add(new HemisphereLight('#ffffff','#8d8078',1.7));
   const key=new DirectionalLight('#ffffff',2.1);key.position.set(-.6,.8,1);cam.add(key,key.target);key.target.position.set(0,0,-1);
   main=new Group();mir=new Group();mir.scale.x=-1;scene.add(main,mir);
-  ctl=new OrbitControls(cam,c);ctl.rotateSpeed=.9;ctl.minDistance=.08;ctl.maxDistance=7;ctl.addEventListener('change',draw);
+  ctl=new OrbitControls(cam,c);ctl.rotateSpeed=.9;ctl.minDistance=.008;ctl.maxDistance=7;ctl.addEventListener('change',draw);
   let dx=0,dy=0,n=0;
   c.addEventListener('pointerdown',e=>{n++;dx=e.clientX;dy=e.clientY});
   c.addEventListener('pointerup',e=>{const one=n===1;n=Math.max(0,n-1);if(one&&onPick&&Math.hypot(e.clientX-dx,e.clientY-dy)<7)hit(e)});
@@ -35,11 +35,13 @@ function size(){
   if(!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
   ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();draw();
 }
-function draw(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(host)ren.render(scene,cam)})}
+function draw(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(host){near();ren.render(scene,cam)}})}
+/* The near plane follows the zoom: tiny ear bones stay visible and the whole body keeps its depth precision. */
+function near(){const n=Math.min(.05,Math.max(.001,cam.position.distanceTo(ctl.target)*.04));if(Math.abs(n-cam.near)>n*.05){cam.near=n;cam.updateProjectionMatrix()}}
 function hit(e){
   const r=ren.domElement.getBoundingClientRect(),ray=new Raycaster();
   ray.setFromCamera(new Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
-  const h=ray.intersectObjects([main,mir],true).find(x=>shown(x.object)&&!/^[oi]\d/.test(x.object.userData.node));
+  const h=ray.intersectObjects([main,mir],true).find(x=>shown(x.object)&&!/^[oit]\d/.test(x.object.userData.node));
   onPick(h?h.object.userData.node:null);
 }
 const shown=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true};
@@ -68,11 +70,11 @@ function box(names,both){const b=new Box3();scene.updateMatrixWorld(true);for(co
 
 /* Side from which a muscle or a bone is hidden least by the visible bones: small off-screen renders around the body. */
 export function bestAz(name){
-  let shownBones=0;for(const[n,x]of nodes)if(!/^[moi]\d/.test(n)&&x.main.visible)shownBones++;
+  let shownBones=0;for(const[n,x]of nodes)if(!/^[moit]\d/.test(n))shownBones+=x.main.visible+1000*x.mir.visible;
   const key=name+'|'+shownBones;if(azCache.has(key))return azCache.get(key);
   const q=nodes.get(name),S=72,rt=new WebGLRenderTarget(S,S),px=new Uint8Array(S*S*4),white=new MeshBasicMaterial({color:'#fff',side:DoubleSide}),black=new MeshBasicMaterial({color:'#000',side:DoubleSide});
   const keep=[];scene.traverse(o=>{if(o.isMesh)keep.push([o,o.material]),o.material=black});
-  const vis=[];for(const[n,x]of nodes){vis.push([x,x.main.visible,x.mir.visible]);const b=!/^[moi]\d/.test(n)&&x.main.visible;x.main.visible=b||n===name;x.mir.visible=b&&!x.mid}
+  const vis=[];for(const[n,x]of nodes){vis.push([x,x.main.visible,x.mir.visible]);const b=!/^[moit]\d/.test(n)&&x.main.visible;const mv=x.mir.visible;x.main.visible=b||n===name;x.mir.visible=b&&mv&&!x.mid}
   paint(q.main,white);const sp=box([name]).getBoundingSphere(new Sphere()),c=new PerspectiveCamera(32,1,.01,20);let best=0,top=-1;
   for(let k=0;k<16;k++){const a=k*Math.PI/8;c.position.copy(sp.center).add(new Vector3(Math.sin(a),.12,Math.cos(a)).multiplyScalar(sp.radius*4));c.lookAt(sp.center);
     ren.setRenderTarget(rt);ren.setClearColor('#000',1);ren.clear();ren.render(scene,c);ren.readRenderTargetPixels(rt,0,0,S,S,px);
@@ -86,13 +88,13 @@ export function bestAz(name){
 export function look({names,az=0,el=.12,both=false,pad=1.12}){
   const b=box(names,both);if(b.isEmpty())return;
   const z=b.getSize(new Vector3()),c=b.getCenter(new Vector3()),C=Math.abs(Math.cos(az)),N=Math.abs(Math.sin(az)),E=Math.abs(Math.cos(el)),L=Math.abs(Math.sin(el));
-  const w=C*z.x+N*z.z,deep=N*z.x+C*z.z,h=E*z.y+L*deep,t=Math.tan(cam.fov*Math.PI/360),d=Math.max(h/2/t,w/2/(t*cam.aspect),.03)*pad+(E*deep+L*z.y)/2;
+  const w=C*z.x+N*z.z,deep=N*z.x+C*z.z,h=E*z.y+L*deep,t=Math.tan(cam.fov*Math.PI/360),d=Math.max(h/2/t,w/2/(t*cam.aspect),.004)*pad+(E*deep+L*z.y)/2;
   ctl.target.copy(c);cam.position.copy(c).add(new Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)).multiplyScalar(d));ctl.update();draw();
 }
 export const preload=()=>{init();return load('bones')};
-export const boneNames=()=>[...nodes.keys()].filter(n=>!/^[moi]\d/.test(n));
+export const boneNames=()=>[...nodes.keys()].filter(n=>!/^[moit]\d/.test(n));
 
-/* o: {files:[...], bones:true|false|[names], hide:RegExp of bones, hi:[bone names], muscles:{id:color}, alpha:0..1, marks:id, both:bool, view:{names,az,el,pad}|'muscle', pick:fn} */
+/* o: {files:[...], bones:true|false|[names], hide:RegExp of bones, hi:[bone names], muscles:{id:color}, alpha:0..1, marks:id, single:id (also show its long tendon), both:bool, oneSide:bool (bones of the right side only), view:{names,az,el,pad}|'muscle', pick:fn} */
 export async function show(el,o){
   init();host=el;el.replaceChildren(ren.domElement);ren.domElement.setAttribute('aria-label',o.label||'3D-модель');
   ro.disconnect();ro.observe(el);
@@ -108,6 +110,7 @@ export function update(o){
   for(const[n,q]of nodes){
     let v=false,m=null,two=!!o.both;
     if(/^m\d/.test(n)){const c=(o.muscles||{})[n.slice(1)];if(c){v=true;m=mat(c,(o.alphas||{})[n.slice(1)]??o.alpha??1)}}
+    else if(/^t\d/.test(n)){if(o.single!=null&&n.slice(1)===String(o.single)){v=true;m=mat('#d9cdb8',.8)}}
     else if(/^[oi]\d/.test(n)){if(o.marks!=null&&n.slice(1)===String(o.marks)){v=true;m=mat(COLORS[n[0]],1,true)}}
     else{v=(list?list.has(n):o.bones!==false)&&!(o.hide&&o.hide.test(n));m=mat(hi.has(n)?COLORS.pick:COLORS.bone,hi.size&&!hi.has(n)?(o.dim??1):1);two=o.oneSide?false:true}
     q.main.visible=v;q.mir.visible=v&&two&&!q.mid;if(v){paint(q.main,m);paint(q.mir,m)}
@@ -115,4 +118,4 @@ export function update(o){
   draw();
 }
 export const has=n=>nodes.has(n);
-export function snapshot(){ren.render(scene,cam);return ren.domElement.toDataURL('image/png')}
+export function snapshot(){near();ren.render(scene,cam);return ren.domElement.toDataURL('image/png')}

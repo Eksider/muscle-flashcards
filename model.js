@@ -10,7 +10,14 @@ const M3=(()=>{
     catch(e){console.error(e);if(el.isConnected)el.innerHTML='<p class="v3msg">Не вдалося показати 3D. Перевір інтернет або онови браузер.</p>';return null}
   }
   /* Options that show one muscle on the skeleton */
-  const muscle=(m,alpha=.62,marks=true)=>({files:['m'+m.g],muscles:{[m.id]:'#b8473d'},alpha,marks:marks?m.id:null,view:'muscle',hide:m.id===21?/rib/:null,label:'3D-модель м’яза на скелеті'});
+  const muscle=(m,alpha=.62,marks=true)=>({files:['m'+m.g],muscles:{[m.id]:'#b8473d'},alpha,marks:marks?m.id:null,single:marks?m.id:null,view:'muscle',hide:m.id===21?/rib/:null,label:'3D-модель м’яза на скелеті'});
+  /* The same muscle in three versions: body = on the skeleton, bones = with the bones it attaches to, only = alone */
+  function version(m,k,alpha){
+    const o=muscle(m,alpha);if(k==='body')return o;
+    o.oneSide=true;o.hide=null;
+    if(k==='only')return {...o,bones:[],marks:null,single:null,alpha:1,label:'3D-модель м’яза'};
+    const b=ATT.of(m.id).all;return {...o,bones:b,view:{names:['m'+m.id,...b],main:'m'+m.id,pad:1.1},label:'3D-модель м’яза і кісток, до яких він кріпиться'};
+  }
   function legend(m){
     const k=MARKS[m.id]||'',no=[k.includes('o')?'':'початок',k.includes('i')?'':'прикріплення'].filter(Boolean);
     return (k.includes('o')?'<span><i style="background:#ffb000"></i>Початок (O)</span>':'')+(k.includes('i')?'<span><i style="background:#2f7bff"></i>Прикріплення (I)</span>':'')+
@@ -18,14 +25,20 @@ const M3=(()=>{
   }
   function build(){
     dlg=document.createElement('div');dlg.className='lb m3';dlg.hidden=true;dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');dlg.setAttribute('aria-label','3D-модель');
-    dlg.innerHTML='<div class="m3box"><div class="m3head"><div class="m3t"></div><button type="button" class="btn" data-m3="close">Закрити</button></div><div class="v3"></div><div class="m3foot"><div class="m3leg"></div><div class="m3btns"><button type="button" class="btn" data-m3="alpha" aria-pressed="true">Прозорий м’яз</button><button type="button" class="btn" data-m3="reset">Початковий вигляд</button></div></div></div>';
+    dlg.innerHTML='<div class="m3box"><div class="m3head"><div class="m3t"></div><button type="button" class="btn" data-m3="close">Закрити</button></div><div class="v3"></div><div class="seg m3ver" role="group" aria-label="Що показувати"><button type="button" data-m3="ver" data-v="body">На скелеті</button><button type="button" data-m3="ver" data-v="bones">З кістками</button><button type="button" data-m3="ver" data-v="only">Лише м’яз</button></div><div class="m3foot"><div class="m3leg"></div><div class="m3btns"><button type="button" class="btn" data-m3="alpha" aria-pressed="true">Прозорий м’яз</button><button type="button" class="btn" data-m3="reset">Початковий вигляд</button></div></div></div>';
     document.body.append(dlg);dlg.addEventListener('click',e=>{if(e.target===dlg)close()});
   }
   function open(o){
-    if(!dlg)build();last=document.activeElement;cur=o;
+    if(!dlg)build();last=document.activeElement;cur=o;dlg.querySelector('.m3ver').hidden=!o.muscle;if(o.muscle)ver('body',false);
     dlg.querySelector('.m3t').innerHTML=o.title;dlg.querySelector('.m3leg').innerHTML=o.legend||'';
-    const a=dlg.querySelector('[data-m3=alpha]');a.hidden=!o.show.muscles;a.setAttribute('aria-pressed','true');
+    const a=dlg.querySelector('[data-m3=alpha]');a.hidden=!o.show.muscles;
     dlg.hidden=false;mount(dlg.querySelector('.v3'),o.show);dlg.querySelector('[data-m3=close]').focus();
+  }
+  function ver(k,go=true){
+    const a=dlg.querySelector('[data-m3=alpha]');cur.ver=k;cur.show=version(cur.muscle,k,.62);
+    a.setAttribute('aria-pressed','true');a.disabled=k==='only';dlg.querySelector('.m3leg').hidden=k==='only';
+    for(const b of dlg.querySelectorAll('[data-m3=ver]'))b.setAttribute('aria-pressed',b.dataset.v===k);
+    if(go)mount(dlg.querySelector('.v3'),cur.show);
   }
   function close(){if(!dlg||dlg.hidden)return;dlg.hidden=true;cur=null;if(window.Snd)Snd.stop();if(last&&last.isConnected)last.focus()}
   const acts={};
@@ -35,13 +48,14 @@ const M3=(()=>{
     if(k==='close')close();
     else if(k==='reset'&&cur)mount(dlg.querySelector('.v3'),cur.show);
     else if(k==='alpha'&&cur){const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);cur.show.alpha=on?.62:1;lib().then(v=>v.update(cur.show))}
+    else if(k==='ver'&&cur&&cur.muscle)ver(b.dataset.v);
     else if(acts[k])acts[k](b);
   },true);
   /* While the dialog is open the page shortcuts are off and Tab stays inside. */
   window.addEventListener('keydown',e=>{
     if(!dlg||dlg.hidden)return;
     if(e.key==='Escape'){e.preventDefault();close()}
-    else if(e.key==='Tab'){const f=[...dlg.querySelectorAll('button')].filter(b=>!b.hidden),i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}
+    else if(e.key==='Tab'){const f=[...dlg.querySelectorAll('button')].filter(b=>!b.disabled&&b.offsetParent),i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}
     e.stopPropagation();
   },true);
   return {
