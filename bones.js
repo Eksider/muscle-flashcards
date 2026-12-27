@@ -43,5 +43,12 @@ const BON=(()=>{
       return {bones:inD,hi:hi.length<inD.length?hi:[],whole:whole&&hi.length>0};
     }};
   }
-  return {name,show};
+  /* Regions for the list on the atlas page */
+  const REG=[['Череп',/parietal|temporal|occipital|frontal|sphenoid|ethmoid|lacrimal|maxilla|nasal|zygomatic|mandible|palatine|vomer/],['Хребет',/vertebra|atlas|axis|sacrum|coccyx/],['Грудна клітка',/rib$|sternum|xiphoid/],['Плечовий пояс і рука',/^(clavicle|scapula|humerus|radius|ulna)$/],
+    ['Кисть',/of_hand$|metacarpal|scaphoid|lunate|triquetrum|pisiform|trapezi|trapezoid|capitate|hamate/],['Таз і нога',/^(hip_bone|femur|patella|tibia|fibula)$/],['Стопа',/of_foot$|metatarsal|cuneiform|cuboid|navicular|talus|calcaneus/]];
+  /* Order inside a region: numbered bones by number, spine from C1 down */
+  const key=n=>{const v=n.match(/^c_vertebra_([ctl])(\d+)$/);if(v)return {c:0,t:100,l:200}[v[1]]+ +v[2];if(/atlas/.test(n))return 1;if(/axis/.test(n))return 2;if(/sacrum/.test(n))return 300;if(/coccyx/.test(n))return 301;
+    const w=ORD.findIndex((x,i)=>i&&new RegExp('(^|_)'+x+'_').test(n)),t=/cartilage/.test(n)?100:/metacarpal|metatarsal/.test(n)?200:/proximal/.test(n)?300:/middle/.test(n)?400:/distal/.test(n)?500:/sesamoid/.test(n)?600:0;return w>0?t+w:t};
+  const list=names=>REG.map(([t,re])=>[t,names.filter(n=>re.test(n)).sort((a,b)=>key(a)-key(b))]);
+  return {name,show,list};
 })();

@@ -66,9 +66,10 @@ function mat(color,opacity=1,mark=false){
 const paint=(o,m)=>o.traverse(x=>{if(x.isMesh)x.material=m});
 function box(names,both){const b=new Box3();scene.updateMatrixWorld(true);for(const n of names){const q=nodes.get(n);if(!q)continue;b.expandByObject(q.main);if(both&&!q.mid)b.expandByObject(q.mir)}return b}
 
-/* Side from which the muscle is hidden least by the bones: small off-screen renders around the body. */
-function bestAz(name){
-  if(azCache.has(name))return azCache.get(name);
+/* Side from which a muscle or a bone is hidden least by the visible bones: small off-screen renders around the body. */
+export function bestAz(name){
+  let shownBones=0;for(const[n,x]of nodes)if(!/^[moi]\d/.test(n)&&x.main.visible)shownBones++;
+  const key=name+'|'+shownBones;if(azCache.has(key))return azCache.get(key);
   const q=nodes.get(name),S=72,rt=new WebGLRenderTarget(S,S),px=new Uint8Array(S*S*4),white=new MeshBasicMaterial({color:'#fff',side:DoubleSide}),black=new MeshBasicMaterial({color:'#000',side:DoubleSide});
   const keep=[];scene.traverse(o=>{if(o.isMesh)keep.push([o,o.material]),o.material=black});
   const vis=[];for(const[n,x]of nodes){vis.push([x,x.main.visible,x.mir.visible]);const b=!/^[moi]\d/.test(n)&&x.main.visible;x.main.visible=b||n===name;x.mir.visible=b&&!x.mid}
@@ -78,7 +79,7 @@ function bestAz(name){
     let s=0;for(let i=0;i<px.length;i+=4)if(px[i]>127)s++;s*=1+.06*Math.abs(Math.cos(a));if(s>top){top=s;best=a}}
   ren.setRenderTarget(null);ren.setClearColor('#000',0);rt.dispose();white.dispose();black.dispose();
   for(const[o,m]of keep)o.material=m;for(const[x,a,b]of vis){x.main.visible=a;x.mir.visible=b}
-  azCache.set(name,best);return best;
+  azCache.set(key,best);return best;
 }
 
 /* Fit the box of the named parts into the canvas, seen from the azimuth az and elevation el. */
