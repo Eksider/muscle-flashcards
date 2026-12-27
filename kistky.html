@@ -13,7 +13,7 @@
 <body>
 <header class="top">
   <div class="in">
-    <nav class="sw" aria-label="Розділи"><a href="./">М’язи</a><a href="kistky.html" aria-current="page">Кістки</a></nav>
+    <nav class="sw" aria-label="Розділи"><a href="./">М’язи</a><a href="kistky.html" aria-current="page">Кістки</a><a href="atlas.html">3D-атлас</a></nav>
     <h1>Картки кісток</h1>
     <p>24 схеми з лекції «Кости»: знайди номер на схемі й назви його латиною та російською.</p>
     <nav class="tabs" role="tablist">
@@ -83,6 +83,7 @@
     <div class="gal" id="gal2"></div>
   </section>
 </main>
+<footer class="foot-l in"><a href="credits.html">Джерела та ліцензії</a></footer>
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Збільшений малюнок">
   <div class="pic"><img id="lbimg" alt=""></div>
   <p id="lbcap"></p>
@@ -90,6 +91,8 @@
 </div>
 
 <script src="audio.js"></script>
+<script src="bones.js"></script>
+<script src="model.js"></script>
 <script>
 {
 const G=['Хребет і грудна клітка','Таз','Стегнова кістка','Гомілка','Стопа','Лопатка і ключиця','Плечова кістка','Передпліччя','Кисть','Череп'];
@@ -235,7 +238,7 @@ function renderCard(){
     : S.front==='ear'
     ? '<div class="nhead"><p class="kick">Послухай і знайди номер на схемі</p>'+Snd.ear(c.la)+'</div>'+pic(c.d,'Схема: '+c.d.la)+foot
     : '<div class="nhead"><p class="kick">Знайди номер на схемі</p><h2>'+esc(c.la)+Snd.btn(c.la,'la')+'</h2><p class="ru">'+esc(c.ru)+Snd.btn(c.la,'ru')+'</p></div>'+pic(c.d,'Схема: '+c.d.la)+foot;
-  $('back').innerHTML='<div class="bgrid b">'+pic(c.d,'Схема: '+c.d.la)+'<div class="info">'+answer(c)+dtitle(c.d)+legend(c.d,c.n)+'</div></div>';
+  $('back').innerHTML='<div class="bgrid b">'+pic(c.d,'Схема: '+c.d.la)+'<div class="info">'+answer(c)+M3.btn('bone',c.k)+dtitle(c.d)+legend(c.d,c.n)+'</div></div>';
   setTurn();
   void card.offsetWidth;card.classList.remove('noanim');
   const nx=byK.get(S.deck[(S.pos+1)%S.deck.length]);if(nx){const im=new Image();im.src=src(nx.d);Snd.preload(nx.la)}
@@ -290,7 +293,7 @@ function renderQ(){
   }).join('')+'</div>';
   if(done){
     const ok=isRight(Q.pick);
-    h+='<div class="fb"><p class="'+(ok?'good':'bad')+'">'+(ok?'Правильно':'Ні, правильна відповідь виділена зеленим')+'</p>'+answer(c)+dtitle(c.d)+legend(c.d,c.n)+'</div><div class="qnext"><button class="btn pri" id="qn">Далі</button></div>';
+    h+='<div class="fb"><p class="'+(ok?'good':'bad')+'">'+(ok?'Правильно':'Ні, правильна відповідь виділена зеленим')+'</p>'+answer(c)+M3.btn('bone',c.k)+dtitle(c.d)+legend(c.d,c.n)+'</div><div class="qnext"><button class="btn pri" id="qn">Далі</button></div>';
   }
   box.innerHTML=h;
   if(done)$('qn').focus();
@@ -364,6 +367,14 @@ function bind(){
     }
   });
 }
+
+M3.on('bone',async b=>{
+  const c=byK.get(b.dataset.v),s=BON.show(c.d.id,c.la),show={bones:true,oneSide:!s.both,label:'3D-модель: '+c.d.la};
+  const title='<h2>'+esc(c.la)+Snd.btn(c.la,'la')+'</h2><p class="ru">'+esc(c.ru)+'</p>';
+  const v=await M3.lib().then(async v=>{await v.preload();return v}).catch(()=>null),f=v?s.find(v.boneNames()):{bones:[],hi:[],whole:false};
+  Object.assign(show,{bones:f.bones,hi:f.hi,view:{names:f.bones,az:s.az,el:s.el,both:s.both,pad:1.08}});
+  M3.open({title,show,legend:f.hi.length&&f.whole?'<span><i style="background:#ff6a3d"></i>'+esc(c.la)+'</span>':f.hi.length?'<span><i style="background:#ff6a3d"></i>Кістка, на якій це місце</span><span class="mut">Саму точку дивись на схемі: номер '+c.n+'</span>':f.whole?'':'<span class="mut">У моделі це місце окремо не позначено, дивись на схемі: номер '+c.n+'</span>'});
+});
 
 function start(d){
   d=d&&Array.isArray(d.known)?d:loadLS();

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D-атлас м’язів і кісток</title>
+<meta name="description" content="3D-модель скелета і 82 м’язів з лекції: крути, наближай, натискай на м’яз і дивись назву, початок, прикріплення, функцію й нерв.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top slim">
+  <div class="in wide">
+    <nav class="sw" aria-label="Розділи"><a href="./">М’язи</a><a href="kistky.html">Кістки</a><a href="atlas.html" aria-current="page">3D-атлас</a></nav>
+    <h1>3D-атлас</h1>
+    <p>Крути модель, наближай і натискай на м’яз або кістку.</p>
+  </div>
+</header>
+<main class="in wide">
+  <div class="atools">
+    <label class="find"><span>Знайти</span><select id="find"></select></label>
+    <div class="seg" role="group" aria-label="Що показувати">
+      <button id="lm" aria-pressed="true">М’язи</button>
+      <button id="lb1" aria-pressed="true">Кістки</button>
+    </div>
+    <div class="seg" role="group" aria-label="Вигляд">
+      <button data-az="0">Спереду</button>
+      <button data-az="180">Ззаду</button>
+      <button data-az="-90">Збоку</button>
+    </div>
+  </div>
+  <div class="agrid">
+    <div class="v3 big" id="view"><p class="v3msg">Завантажую 3D-модель…</p></div>
+    <section class="apanel" id="panel" aria-live="polite"></section>
+  </div>
+  <details class="grp" id="grp">
+    <summary><span id="gsum">Групи м’язів</span></summary>
+    <div class="chips" id="chips"></div>
+  </details>
+  <div class="snd" id="snd"></div>
+  <p class="hint">Один палець або миша — крутити, два пальці або коліщатко — наближати. O/I/F/N взято з лекції; сама модель анатомічної перевірки не проходила.</p>
+</main>
+<footer class="foot-l in"><a href="credits.html">Джерела та ліцензії</a></footer>
+<script src="audio.js"></script>
+<script src="muscles.js"></script>
+<script src="bones.js"></script>
+<script src="model.js"></script>
+<script>
+{
+const {G,M,esc,rows}=MUS,byId=new Map(M.map(m=>[m.id,m])),$=id=>document.getElementById(id);
+const st={groups:new Set(G.map((_,i)=>i)),muscles:true,bones:true,hidden:new Set(),sel:null,solo:false,az:0};
+let v=null;
+/* Neighbouring muscles get slightly different reds so that their borders are visible. */
+const tint=id=>'hsl('+(2+id*7%13)+','+(44+id*5%14)+'%,'+(43+id*11%14)+'%)';
+const vis=m=>st.groups.has(m.g)&&!st.hidden.has(m.id);
+function opts(){
+  const mu={},s=st.sel&&st.sel.t==='m'?st.sel.id:null;
+  if(st.solo&&s)mu[s]='#d8543f';
+  else if(st.muscles)for(const m of M)if(vis(m)||m.id===s)mu[m.id]=m.id===s?'#ff7a2f':tint(m.id);
+  return {files:G.map((_,i)=>'m'+i),muscles:mu,both:!(st.solo&&s),alpha:st.solo&&s?.62:1,marks:st.solo&&s?s:null,bones:st.bones||st.solo,hi:st.sel&&st.sel.t==='b'?[st.sel.id]:[],pick,label:'3D-модель скелета і м’язів'};
+}
+const draw=()=>{if(v)v.update(opts())};
+function fit(){
+  if(!v)return;const az=st.az*Math.PI/180;
+  if(st.groups.size<G.length&&st.groups.size)v.look({names:M.filter(m=>st.groups.has(m.g)).map(m=>'m'+m.id),both:true,az,el:.05,pad:1.05});
+  else v.look({names:v.boneNames(),both:true,az,el:.03,pad:1.04});
+}
+function pick(n){
+  if(!n){if(!st.solo){st.sel=null;draw();panel()}return}
+  if(/^m\d/.test(n)){const id=+n.slice(1);select({t:'m',id},false)}else if(!st.solo)select({t:'b',id:n},false);
+}
+function select(s,zoom){
+  st.sel=s;if(s.t==='m'){st.hidden.delete(s.id);if(!st.muscles&&!st.solo){st.muscles=true;$('lm').setAttribute('aria-pressed',true)}}
+  $('find').value=s.t==='m'?s.id:'';draw();panel();if(zoom&&v)near();
+}
+function near(){if(st.sel)v.look({names:[st.sel.t==='m'?'m'+st.sel.id:st.sel.id],az:st.az*Math.PI/180,both:false,pad:1.8})}
+function panel(){
+  const s=st.sel,back=st.hidden.size?'<button class="btn" data-a="unhide">Повернути сховані ('+st.hidden.size+')</button>':'';
+  if(!s){$('panel').innerHTML='<p class="kick">Нічого не вибрано</p><p>Натисни на м’яз чи кістку на моделі або вибери м’яз у списку «Знайти». Верхні м’язи можна ховати по одному, щоб побачити глибші.</p>'+(back?'<div class="abtn">'+back+'</div>':'');return}
+  if(s.t==='b'){const b=BON.name(s.id);$('panel').innerHTML='<h2>'+esc(b.la)+(b.sound?Snd.btn(b.la,'la'):'')+'</h2><p class="ru">'+esc(b.ru)+(b.sound?Snd.btn(b.la,'ru'):'')+'</p><div class="abtn"><button class="btn" data-a="near">Наблизити</button>'+back+'</div>';return}
+  const m=byId.get(s.id);
+  $('panel').innerHTML='<h2>'+esc(m.la)+Snd.btn(m.la,'la')+'</h2><p class="ru">'+esc(m.ru)+Snd.btn(m.la,'ru')+'</p>'+(m.part?'<span class="part">входить до '+esc(m.part)+'</span>':'')+
+    '<div class="abtn"><button class="btn'+(st.solo?' pri':'')+'" data-a="solo" aria-pressed="'+st.solo+'">'+(st.solo?'Показати всі':'Лише цей м’яз')+'</button>'+(st.solo?'':'<button class="btn" data-a="hide">Сховати</button>')+'<button class="btn" data-a="near">Наблизити</button>'+back+'</div>'+
+    (st.solo?'<div class="m3leg">'+M3.legend(m)+'</div>':'')+rows(m);
+}
+function groups(){
+  const all=st.groups.size===G.length;$('gsum').textContent='Групи м’язів: '+(all?'усі':st.groups.size+' з '+G.length);
+  $('chips').innerHTML=G.map((g,i)=>'<button class="chip" data-g="'+i+'" aria-pressed="'+st.groups.has(i)+'">'+esc(g[0])+' <small>'+M.filter(m=>m.g===i).length+'</small></button>').join('')+'<button class="chip ghost" data-g="all">Вибрати всі</button><button class="chip ghost" data-g="none">Зняти всі</button>';
+}
+$('find').innerHTML='<option value="">Вибери м’яз…</option>'+G.map((g,i)=>'<optgroup label="'+esc(g[0])+'">'+M.filter(m=>m.g===i).map(m=>'<option value="'+m.id+'">'+esc(m.la)+'</option>').join('')+'</optgroup>').join('');
+$('find').addEventListener('change',e=>{if(e.target.value){if(st.solo)st.solo=false;select({t:'m',id:+e.target.value},true)}});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.g!==undefined){const g=d.g;if(g==='all')st.groups=new Set(G.map((_,i)=>i));else if(g==='none')st.groups=new Set();else st.groups.has(+g)?st.groups.delete(+g):st.groups.add(+g);groups();if(st.sel&&st.sel.t==='m'&&!st.groups.has(byId.get(st.sel.id).g))st.sel=null;st.solo=false;draw();panel();fit()}
+  else if(d.az!==undefined){st.az=+d.az;st.sel&&st.solo?near():fit()}
+  else if(b.id==='lm'){st.muscles=!st.muscles;b.setAttribute('aria-pressed',st.muscles);draw()}
+  else if(b.id==='lb1'){st.bones=!st.bones;b.setAttribute('aria-pressed',st.bones);draw()}
+  else if(d.a==='solo'){st.solo=!st.solo;draw();panel()}
+  else if(d.a==='hide'){st.hidden.add(st.sel.id);st.sel=null;draw();panel()}
+  else if(d.a==='unhide'){st.hidden.clear();draw();panel()}
+  else if(d.a==='near')near();
+});
+Snd.bar($('snd'));groups();panel();
+M3.mount($('view'),opts()).then(x=>{v=x;fit()});
+}
+</script>
+</body>
+</html>

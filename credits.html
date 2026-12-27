@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Джерела та ліцензії</title>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top slim"><div class="in">
+  <nav class="sw" aria-label="Розділи"><a href="./">М’язи</a><a href="kistky.html">Кістки</a><a href="atlas.html">3D-атлас</a></nav>
+  <h1>Джерела та ліцензії</h1>
+</div></header>
+<main class="in prose">
+  <h2>3D-моделі</h2>
+  <p>Файли <code>3d/*.glb</code> поширюються за ліцензією <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Їх зроблено з таких відкритих матеріалів:</p>
+  <ul>
+    <li><a href="https://github.com/Z-Anatomy/Models-of-human-anatomy">Z-Anatomy</a> — The libre 3D atlas of anatomy. Автор: Gauthier Kervyn; Blender-доповнення: Marcin Zielinski. CC BY-SA 4.0.</li>
+    <li>BodyParts3D — © <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html">The Database Center for Life Science</a>, оригінальна модель: Kousaku Okubo. На ній побудовано Z-Anatomy.</li>
+    <li>Дані 1.2.0 з проєкту <a href="https://github.com/authorOd/3d-anatomy-atlas">Svitylo 3D Anatomy Atlas</a>: звідси взято файли м’язів, кісток і місць прикріплення. Код цього проєкту не використано.</li>
+  </ul>
+  <p><b>Що змінено:</b> відібрано 82 м’язи з лекції та скелет, залишено праву половину (ліва — її дзеркальне відображення), поверхні спрощено, файли перегруповано. Позначки початку і прикріплення звірено з лекцією: частину поміняно місцями, кілька прибрано.</p>
+  <p>Автори моделей зазначають, що дані не проходили анатомічної рецензії. Якщо модель і лекція розходяться, орієнтуйся на лекцію.</p>
+  <h2>Тексти й малюнки</h2>
+  <p>Назви, O/I/F/N, малюнки м’язів і схеми кісток узято з лекцій «Мышцы» і «Кости». Сторінки атласу Синельникова — з тих самих матеріалів.</p>
+  <h2>Звук і код</h2>
+  <p>Назви озвучено синтезованим голосом Microsoft Ava. 3D показує бібліотека <a href="https://threejs.org/">three.js</a> (MIT) з декодером <a href="https://github.com/zeux/meshoptimizer">meshoptimizer</a> (MIT).</p>
+</main>
+</body>
+</html>
