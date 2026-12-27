@@ -2,8 +2,9 @@
 const M3=(()=>{
   /* Attachment areas present in the model: o = origin, i = insertion */
   const MARKS={"4":"oi","5":"oi","6":"oi","7":"o","9":"oi","10":"oi","11":"oi","12":"i","13":"i","14":"oi","16":"o","17":"oi","18":"oi","19":"oi","20":"oi","21":"oi","22":"o","23":"o","24":"oi","26":"oi","27":"oi","29":"oi","30":"oi","31":"oi","32":"oi","33":"oi","34":"oi","37":"o","38":"oi","39":"o","40":"oi","41":"i","42":"oi","43":"o","44":"oi","45":"o","46":"oi","47":"oi","53":"oi","54":"oi","55":"oi","56":"o","58":"o","59":"oi","60":"","61":"","65":"oi","66":"i","67":"oi","68":"oi","69":"o","71":"oi","72":"o","73":"o","74":"o","75":"o","76":"oi","77":"oi","78":"","79":"oi","80":"oi","82":"oi","84":"oi","85":"oi","86":"oi","87":"oi","88":"oi","89":"oi","90":"oi","91":"oi","92":"o","94":"oi","95":"oi","97":"oi","98":"o","99":"o","100":"oi","101":"oi","102":"oi","103":"o","104":"oi","105":"oi"};
+  const VER=new URL(document.currentScript.src).search; /* same version for the viewer and the models */
   let mod=null,dlg=null,last=null,cur=null;
-  const lib=()=>mod||(mod=import('./3d/viewer.js').catch(e=>{mod=null;throw e}));
+  const lib=()=>mod||(mod=import('./3d/viewer.js'+VER).catch(e=>{mod=null;throw e}));
   async function mount(el,o){
     if(!el.querySelector('canvas'))el.innerHTML='<p class="v3msg">Завантажую 3D-модель…</p>';
     try{const v=await lib();await v.show(el,o);return v}

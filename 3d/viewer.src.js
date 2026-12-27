@@ -8,7 +8,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const COLORS={bone:'#e4d9bf',muscle:'#b8473d',o:'#ffb000',i:'#2f7bff',pick:'#ff6a3d',quiz:['#2f7bff','#ff9f0a','#2fb45a','#b05cff']};
-const base=new URL('.',import.meta.url);
+const base=new URL('.',import.meta.url),ver=new URL(import.meta.url).search;
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const files=new Map(),nodes=new Map();   // file -> promise, node name -> {main, mir}
 const mats=new Map(),azCache=new Map();
@@ -48,7 +48,7 @@ const shown=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true}
 
 function load(file){
   if(!files.has(file)){
-    const p=loader.loadAsync(new URL(file+'.glb',base).href).then(g=>{
+    const p=loader.loadAsync(new URL(file+'.glb'+ver,base).href).then(g=>{
       for(const o of [...g.scene.children]){
         const c=o.clone();o.visible=c.visible=false;
         o.traverse(x=>x.userData.node=o.name);c.traverse(x=>x.userData.node=o.name);
